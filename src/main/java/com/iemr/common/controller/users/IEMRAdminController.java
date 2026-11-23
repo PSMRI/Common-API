@@ -293,6 +293,7 @@ public class IEMRAdminController {
 					userObj.put("userId", loggedInUser.getUserID());
 					userObj.put("employeeId", loggedInUser.getEmployeeID() != null ? loggedInUser.getEmployeeID() : JSONObject.NULL);
 					userObj.put("role", userRoleName);
+					userObj.put("adminPermissionType",loggedInUser.getAdminPermissionType());
 					String first = loggedInUser.getFirstName() != null ? loggedInUser.getFirstName() : "";
 					String last = loggedInUser.getLastName() != null ? loggedInUser.getLastName() : "";
 					userObj.put("fullName", (first + " " + last).trim());
