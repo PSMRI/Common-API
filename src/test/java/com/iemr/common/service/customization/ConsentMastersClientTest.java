@@ -54,6 +54,7 @@ class ConsentMastersClientTest {
 	private static final String BASE = "http://consent.test";
 	private static final String LANGUAGES = BASE + "/consent/v1/notices/active/languages?context={context}";
 	private static final String NOTICE = BASE + "/consent/v1/notices/active?context={context}&lang={lang}";
+	private static final String PURPOSES = BASE + "/consent/v1/purposes";
 
 	@Mock
 	private RestTemplate restTemplate;
@@ -201,5 +202,65 @@ class ConsentMastersClientTest {
 	void springConstructor() {
 		assertThatThrownBy(() -> new ConsentMastersClient("", "en", 1000).load("Bearer t"))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
+	}
+
+	private void noticesWithRegistrationOnly() {
+		languages("REGISTRATION", "{\"data\":[{\"languageCode\":\"en\",\"languageName\":\"English\"}]}");
+		languages("REVISIT", "{\"data\":[]}");
+		notice("REGISTRATION", "{\"data\":{\"purposes\":[{\"purposeCode\":\"P-REG\",\"isMandatory\":true}]}}");
+		notice("REVISIT", "{\"data\":null}");
+	}
+
+	private void master(String body) {
+		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+				.thenReturn(ResponseEntity.ok(body));
+	}
+
+	@Test
+	@DisplayName("013: the purpose master replaces the notices' purposes, so P-TELE can be chosen")
+	void purposeMasterIsUsed() {
+		noticesWithRegistrationOnly();
+		master("{\"data\":[{\"purposeCode\":\"P-REG\",\"name\":\"Registration\",\"isMandatory\":true},"
+				+ "{\"purposeCode\":\"P-TELE\",\"name\":\"Teleconsultation\",\"isMandatory\":false},"
+				+ "{\"purposeCode\":\"P-RES\",\"isMandatory\":null},{\"name\":\"No code\"}]}");
+
+		CentralLists lists = client().load("Bearer t");
+
+		assertThat(lists.getPurposes()).extracting("purposeCode").containsExactly("P-REG", "P-TELE", "P-RES");
+		assertThat(lists.getPurposes()).extracting("name").containsExactly("Registration", "Teleconsultation",
+				null);
+		assertThat(lists.hasPurpose("P-TELE")).isTrue();
+		assertThat(lists.isCentrallyMandatory("P-REG")).isTrue();
+		assertThat(lists.isCentrallyMandatory("P-TELE")).isFalse();
+		assertThat(lists.getLanguages()).extracting("languageCode").containsExactly("en");
+	}
+
+	@Test
+	@DisplayName("013: an older Consent-API without the purpose master (404) keeps the notices' purposes")
+	void noPurposeMasterFallsBackToNotices() {
+		noticesWithRegistrationOnly();
+		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+				.thenThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "", null, null, null));
+
+		assertThat(client().load("Bearer t").getPurposes()).extracting("purposeCode").containsExactly("P-REG");
+	}
+
+	@Test
+	@DisplayName("013: a purpose master answer that is not a list keeps the notices' purposes")
+	void purposeMasterOfTheWrongShapeIsIgnored() {
+		noticesWithRegistrationOnly();
+		master("{\"data\":{}}");
+
+		assertThat(client().load("Bearer t").getPurposes()).extracting("purposeCode").containsExactly("P-REG");
+	}
+
+	@Test
+	@DisplayName("013: a failing purpose master means the service is unavailable")
+	void failingPurposeMasterIsUnavailable() {
+		noticesWithRegistrationOnly();
+		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+				.thenThrow(new ResourceAccessException("refused"));
+
+		assertThatThrownBy(() -> client().load("Bearer t")).isInstanceOf(ConsentServiceUnavailableException.class);
 	}
 }

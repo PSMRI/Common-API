@@ -50,15 +50,18 @@ import com.iemr.common.utils.RestTemplateUtil;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 
 /**
- * Reads the purposes and languages a project can choose from out of Consent-API. Consent-API has no purpose
- * list endpoint yet, so the purposes are those of the active notices (REGISTRATION and REVISIT) in the
- * reference language, and the languages are those the active notices are published in.
+ * Reads the purposes and languages a project can choose from out of Consent-API. The purposes come from Consent-API's
+ * purpose master ({@code GET /consent/v1/purposes}, Consent-API feature 013), so a purpose that no central notice
+ * covers, such as the TM purpose {@code P-TELE}, can still be chosen. An older Consent-API without that endpoint
+ * (404) falls back to the purposes of the active notices (REGISTRATION and REVISIT) in the reference language. The
+ * languages are those the active notices are published in.
  */
 @Component
 public class ConsentMastersClient {
 
 	private static final String LANGUAGES_PATH = "/consent/v1/notices/active/languages?context={context}";
 	private static final String NOTICE_PATH = "/consent/v1/notices/active?context={context}&lang={lang}";
+	private static final String PURPOSES_PATH = "/consent/v1/purposes";
 
 	private final RestTemplate restTemplate;
 	private final String baseUrl;
@@ -127,7 +130,37 @@ public class ConsentMastersClient {
 				}
 			}
 		}
-		return new CentralLists(new ArrayList<>(purposes.values()), new ArrayList<>(languages.values()));
+		List<PurposeMaster> master = purposeMaster(entity);
+		return new CentralLists(master != null ? master : new ArrayList<>(purposes.values()),
+				new ArrayList<>(languages.values()));
+	}
+
+	/** Every active purpose from Consent-API's purpose master, or null when it has none (an older Consent-API). */
+	private List<PurposeMaster> purposeMaster(HttpEntity<Object> entity) {
+		JsonElement data;
+		try {
+			ResponseEntity<String> response = restTemplate.exchange(baseUrl + PURPOSES_PATH, HttpMethod.GET, entity,
+					String.class);
+			data = data(response);
+		} catch (HttpClientErrorException.NotFound e) {
+			return null;
+		} catch (RestClientException | IllegalStateException | JsonParseException e) {
+			throw new ConsentServiceUnavailableException(e);
+		}
+		if (data == null || !data.isJsonArray()) {
+			return null;
+		}
+		List<PurposeMaster> master = new ArrayList<>();
+		for (JsonElement e : data.getAsJsonArray()) {
+			JsonObject o = e.getAsJsonObject();
+			String code = string(o, "purposeCode");
+			if (code != null) {
+				boolean mandatory = o.has("isMandatory") && !o.get("isMandatory").isJsonNull()
+						&& o.get("isMandatory").getAsBoolean();
+				master.add(new PurposeMaster(code, string(o, "name"), mandatory));
+			}
+		}
+		return master;
 	}
 
 	/** Returns the "data" of Consent-API's response, or null when Consent-API answers 404 (nothing active). */
@@ -136,20 +169,25 @@ public class ConsentMastersClient {
 			ResponseEntity<String> response = lang == null
 					? restTemplate.exchange(baseUrl + path, HttpMethod.GET, entity, String.class, context)
 					: restTemplate.exchange(baseUrl + path, HttpMethod.GET, entity, String.class, context, lang);
-			String body = response.getBody();
-			if (body == null || body.isBlank()) {
-				return null;
-			}
-			JsonElement root = JsonParser.parseString(body);
-			if (!root.isJsonObject() || !root.getAsJsonObject().has("data")) {
-				return null;
-			}
-			return root.getAsJsonObject().get("data");
+			return data(response);
 		} catch (HttpClientErrorException.NotFound e) {
 			return null;
 		} catch (RestClientException | IllegalStateException | JsonParseException e) {
 			throw new ConsentServiceUnavailableException(e);
 		}
+	}
+
+	/** The "data" of a Consent-API answer, or null when there is no answer, no body or no data. */
+	private static JsonElement data(ResponseEntity<String> response) {
+		String body = response == null ? null : response.getBody();
+		if (body == null || body.isBlank()) {
+			return null;
+		}
+		JsonElement root = JsonParser.parseString(body);
+		if (!root.isJsonObject() || !root.getAsJsonObject().has("data")) {
+			return null;
+		}
+		return root.getAsJsonObject().get("data");
 	}
 
 	private static String string(JsonObject o, String key) {
