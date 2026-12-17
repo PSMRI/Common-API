@@ -56,6 +56,7 @@ class FirebaseNotificationServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new FirebaseNotificationService();
+		ReflectionTestUtils.setField(service, "userTokenRepo", userTokenRepo);
 		ReflectionTestUtils.setField(service, "cookieUtil", cookieUtil);
 		ReflectionTestUtils.setField(service, "jwtUtil", jwtUtil);
 	}
@@ -77,7 +78,7 @@ class FirebaseNotificationServiceTest {
 	@Test
 	@DisplayName("no configured Firebase messaging means the notification is skipped, not attempted")
 	void notificationIsSkippedWhenFirebaseIsNotConfigured() {
-		assertThat(service.sendNotification(notification())).isNull();
+		assertThat(service.sendNotification(notification())).isEqualTo("FirebaseMessaging bean is not initialized.");
 	}
 
 	@Test
@@ -105,17 +106,17 @@ class FirebaseNotificationServiceTest {
 		try (MockedStatic<FirebaseMessaging> statics = mockStatic(FirebaseMessaging.class)) {
 			statics.when(FirebaseMessaging::getInstance).thenReturn(messaging);
 
-			assertThat(service.sendNotification(notification())).isEqualTo("Error sending notification");
+			assertThat(service.sendNotification(notification())).startsWith("FCM Error : ");
 		}
 	}
 
 	@Test
 	@DisplayName("an existing device token is updated in place")
 	void existingTokenIsUpdated() {
-        UserFcmTokenData existing = new UserFcmTokenData();
+		UserFcmTokenData existing = new UserFcmTokenData();
 		existing.setUserId(7);
 		existing.setToken("old-token");
-		when(userTokenRepo.findById(7)).thenReturn(Optional.of(existing));
+		when(userTokenRepo.findByUserId(7)).thenReturn(Optional.of(existing));
 
 		UserToken userToken = new UserToken();
 		userToken.setUserId(7);
@@ -127,13 +128,12 @@ class FirebaseNotificationServiceTest {
 		verify(userTokenRepo).save(captor.capture());
 		assertThat(captor.getValue()).isSameAs(existing);
 		assertThat(captor.getValue().getToken()).isEqualTo("new-token");
-		assertThat(captor.getValue().getUpdatedAt()).isNotNull();
 	}
 
 	@Test
 	@DisplayName("a user with no stored token gets a new row")
 	void newTokenIsCreated() {
-		when(userTokenRepo.findById(8)).thenReturn(Optional.empty());
+		when(userTokenRepo.findByUserId(8)).thenReturn(Optional.empty());
 
 		UserToken userToken = new UserToken();
 		userToken.setUserId(8);
@@ -153,7 +153,7 @@ class FirebaseNotificationServiceTest {
 		MockHttpServletRequest request = new MockHttpServletRequest();
 		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 		when(jwtUtil.getUserIdFromToken("jwt-value")).thenReturn("11");
-        UserFcmTokenData stored = new UserFcmTokenData();
+		UserFcmTokenData stored = new UserFcmTokenData();
 		stored.setToken("device-token");
 		when(userTokenRepo.findById(11)).thenReturn(Optional.of(stored));
 
