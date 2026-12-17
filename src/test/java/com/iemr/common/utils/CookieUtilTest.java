@@ -134,6 +134,74 @@ class CookieUtilTest {
         assertEquals(expectedCookieHeader, headerValueCaptor.getValue());
     }
 
+    private String captureSetCookieHeader() {
+        ArgumentCaptor<String> headerValueCaptor = ArgumentCaptor.forClass(String.class);
+        verify(response).addHeader(eq("Set-Cookie"), headerValueCaptor.capture());
+        return headerValueCaptor.getValue();
+    }
+
+    @Test
+    void testAddJwtTokenToCookie_AutoDetectOff_HttpRequest_StaysSecure() {
+        ReflectionTestUtils.setField(cookieUtil, "isProduction", false);
+        ReflectionTestUtils.setField(cookieUtil, "cookieSecureAutoDetect", false);
+        when(request.isSecure()).thenReturn(false);
+
+        cookieUtil.addJwtTokenToCookie("token", response, request);
+
+        String header = captureSetCookieHeader();
+        assertTrue(header.endsWith("; SameSite=None; Secure"), header);
+    }
+
+    @Test
+    void testAddJwtTokenToCookie_AutoDetectOn_HttpRequest_NotSecureLax() {
+        ReflectionTestUtils.setField(cookieUtil, "isProduction", false);
+        ReflectionTestUtils.setField(cookieUtil, "cookieSecureAutoDetect", true);
+        when(request.isSecure()).thenReturn(false);
+
+        cookieUtil.addJwtTokenToCookie("token", response, request);
+
+        String header = captureSetCookieHeader();
+        assertTrue(header.endsWith("; SameSite=Lax"), header);
+        assertFalse(header.contains("Secure"), header);
+    }
+
+    @Test
+    void testAddJwtTokenToCookie_AutoDetectOn_HttpsRequest_SecureNone() {
+        ReflectionTestUtils.setField(cookieUtil, "isProduction", false);
+        ReflectionTestUtils.setField(cookieUtil, "cookieSecureAutoDetect", true);
+        when(request.isSecure()).thenReturn(true);
+
+        cookieUtil.addJwtTokenToCookie("token", response, request);
+
+        String header = captureSetCookieHeader();
+        assertTrue(header.endsWith("; SameSite=None; Secure"), header);
+    }
+
+    @Test
+    void testAddJwtTokenToCookie_AutoDetectOn_ForwardedHttps_SecureNone() {
+        ReflectionTestUtils.setField(cookieUtil, "isProduction", false);
+        ReflectionTestUtils.setField(cookieUtil, "cookieSecureAutoDetect", true);
+        when(request.isSecure()).thenReturn(false);
+        when(request.getHeader("X-Forwarded-Proto")).thenReturn("https");
+
+        cookieUtil.addJwtTokenToCookie("token", response, request);
+
+        String header = captureSetCookieHeader();
+        assertTrue(header.endsWith("; SameSite=None; Secure"), header);
+    }
+
+    @Test
+    void testAddJwtTokenToCookie_ProductionIgnoresAutoDetect() {
+        ReflectionTestUtils.setField(cookieUtil, "isProduction", true);
+        ReflectionTestUtils.setField(cookieUtil, "cookieSecureAutoDetect", true);
+        when(request.isSecure()).thenReturn(false);
+
+        cookieUtil.addJwtTokenToCookie("token", response, request);
+
+        String header = captureSetCookieHeader();
+        assertTrue(header.endsWith("; SameSite=Strict; Secure"), header);
+    }
+
     @Test
     void testGetJwtTokenFromCookie_TokenPresent() {
         Cookie[] cookies = {
