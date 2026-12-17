@@ -220,6 +220,12 @@ public class User implements Serializable  {
 	@Column(name = "lock_timestamp")
 	private Timestamp lockTimestamp;
 
+
+	@Expose
+	@Column(name = "adminPermissionType")
+	private String adminPermissionType ;
+
+
 	/*
 	 * protected User() { }
 	 */

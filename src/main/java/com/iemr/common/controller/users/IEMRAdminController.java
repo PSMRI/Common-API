@@ -218,7 +218,7 @@ public class IEMRAdminController {
 			if (mUser.size() == 1) {
 				String userIdStr = mUser.get(0).getUserID().toString();
 				jwtToken = isMobile
-						? jwtUtil.generateSecureToken(userIdStr)
+						? jwtUtil.generateSecureToken(m_User.getUserName(),userIdStr)
 						: jwtUtil.generateToken(m_User.getUserName(), userIdStr);
 
 				User user = new User(); // Assuming the Users class exists
@@ -235,7 +235,7 @@ public class IEMRAdminController {
 				);
 
 				if (isMobile) {
-					refreshToken = jwtUtil.generateSecureRefreshToken(user.getUserID().toString());
+					refreshToken = jwtUtil.generateSecureRefreshToken(m_User.getUserName(),user.getUserID().toString());
 					logger.debug("Refresh token generated successfully for user: {}", user.getUserName());
 					String jti = jwtUtil.getJtiFromToken(refreshToken);
 					redisTemplate.opsForValue().set(
@@ -293,6 +293,7 @@ public class IEMRAdminController {
 					userObj.put("userId", loggedInUser.getUserID());
 					userObj.put("employeeId", loggedInUser.getEmployeeID() != null ? loggedInUser.getEmployeeID() : JSONObject.NULL);
 					userObj.put("role", userRoleName);
+					userObj.put("adminPermissionType",loggedInUser.getAdminPermissionType());
 					String first = loggedInUser.getFirstName() != null ? loggedInUser.getFirstName() : "";
 					String last = loggedInUser.getLastName() != null ? loggedInUser.getLastName() : "";
 					userObj.put("fullName", (first + " " + last).trim());
@@ -604,7 +605,7 @@ public class IEMRAdminController {
 				);
 
 				if (isMobile) {
-					refreshToken = jwtUtil.generateSecureRefreshToken(user.getUserID().toString());
+					refreshToken = jwtUtil.generateSecureRefreshToken(m_User.getUserName(),user.getUserID().toString());
 					logger.debug("Refresh token generated successfully for user: {}", user.getUserName());
 					String jti = jwtUtil.getJtiFromToken(refreshToken);
 					redisTemplate.opsForValue().set(
