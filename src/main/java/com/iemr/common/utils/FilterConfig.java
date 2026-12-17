@@ -24,6 +24,7 @@ package com.iemr.common.utils;
 import com.iemr.common.filter.PlatformFeedbackRateLimitFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -41,9 +42,13 @@ public class FilterConfig {
     @Value("${cors.allowed-origins}")
     private String allowedOrigins;
 
+    // Optional: when absent the filter keeps the default (always Secure) cookie behaviour
+    @Autowired(required = false)
+    private CookieUtil cookieUtil;
+
     @Bean
     public FilterRegistrationBean<JwtUserIdValidationFilter> jwtUserIdValidationFilter(
-            JwtAuthenticationUtil jwtAuthenticationUtil, CookieUtil cookieUtil) {
+            JwtAuthenticationUtil jwtAuthenticationUtil) {
         FilterRegistrationBean<JwtUserIdValidationFilter> registrationBean = new FilterRegistrationBean<>();
 
         // Pass allowedOrigins explicitly to the filter constructor

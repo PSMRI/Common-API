@@ -46,12 +46,19 @@ public class JwtUserIdValidationFilter implements Filter {
 	private final JwtAuthenticationUtil jwtAuthenticationUtil;
 	private final Logger logger = LoggerFactory.getLogger(this.getClass().getName());
 	private final String allowedOrigins;
+	private final CookieUtil cookieUtil;
 
 
 	public JwtUserIdValidationFilter(JwtAuthenticationUtil jwtAuthenticationUtil,
 			String allowedOrigins) {
+		this(jwtAuthenticationUtil, allowedOrigins, null);
+	}
+
+	public JwtUserIdValidationFilter(JwtAuthenticationUtil jwtAuthenticationUtil,
+			String allowedOrigins, CookieUtil cookieUtil) {
 		this.jwtAuthenticationUtil = jwtAuthenticationUtil;
 		this.allowedOrigins = allowedOrigins;
+		this.cookieUtil = cookieUtil;
 	}
 
 	@Override
@@ -142,7 +149,7 @@ public class JwtUserIdValidationFilter implements Filter {
 			for (Cookie cookie : cookies) {
 				if ("userId".equalsIgnoreCase(cookie.getName())) {
 					logger.warn("userId found in cookies! Clearing it...");
-					clearUserIdCookie(response); // Explicitly remove userId cookie
+					clearUserIdCookie(request, response); // Explicitly remove userId cookie
 				}
 			}
 		} else {
@@ -292,11 +299,12 @@ public class JwtUserIdValidationFilter implements Filter {
 		return null;
 	}
 
-	private void clearUserIdCookie(HttpServletResponse response) {
+	private void clearUserIdCookie(HttpServletRequest request, HttpServletResponse response) {
 		Cookie cookie = new Cookie("userId", null);
 		cookie.setPath("/");
 		cookie.setHttpOnly(true);
-		cookie.setSecure(true);
+		// Same rule as when cookies are set; defaults to Secure (existing behaviour)
+		cookie.setSecure(cookieUtil == null || cookieUtil.isSecureCookie(request));
 		cookie.setMaxAge(0); // Invalidate the cookie
 		response.addCookie(cookie);
 	}
