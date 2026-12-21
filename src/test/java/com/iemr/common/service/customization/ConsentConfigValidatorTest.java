@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.iemr.common.data.customization.consent.ConsentConfigMasters.LanguageMaster;
 import com.iemr.common.data.customization.consent.ConsentMode;
 import com.iemr.common.data.customization.consent.ContextConfig;
 import com.iemr.common.data.customization.consent.ModeEntry;
@@ -440,6 +441,57 @@ class ConsentConfigValidatorTest {
 			assertThat(errorsFor(config)).isEqualTo("registration.languages: a language code is empty; "
 					+ "registration.languages: a language code is empty; registration.languages: unknown language code xx; "
 					+ "registration.languages: en appears more than once");
+		}
+
+		@Test
+		@DisplayName("018: English and Hindi are added in front when missing; the others keep their order")
+		void mandatoryAddedInFront() throws IEMRException {
+			ProjectConsentConfigRequest request = validRequest();
+			request.getRegistration().setLanguages(new ArrayList<>(List.of("as")));
+			ContextConfig revisit = validContext();
+			revisit.setLanguages(new ArrayList<>(List.of("as", "hi")));
+			request.setRevisit(revisit);
+
+			validator.validateAndNormalise(request, central());
+
+			assertThat(request.getRegistration().getLanguages()).containsExactly("en", "hi", "as");
+			assertThat(request.getRevisit().getLanguages()).containsExactly("en", "hi", "as");
+		}
+
+		@Test
+		@DisplayName("018: mandatory languages already chosen are moved first, nothing is repeated")
+		void mandatoryMovedFirst() throws IEMRException {
+			ProjectConsentConfigRequest request = validRequest();
+			request.getRegistration().setLanguages(new ArrayList<>(List.of("as", "hi", "en")));
+
+			validator.validateAndNormalise(request, central());
+
+			assertThat(request.getRegistration().getLanguages()).containsExactly("en", "hi", "as");
+		}
+
+		@Test
+		@DisplayName("018: an empty list (every published language) is kept empty")
+		void emptyKept() throws IEMRException {
+			ProjectConsentConfigRequest request = validRequest();
+			request.getRegistration().setLanguages(new ArrayList<>());
+
+			validator.validateAndNormalise(request, central());
+
+			assertThat(request.getRegistration().getLanguages()).isEmpty();
+		}
+
+		@Test
+		@DisplayName("018: a master that marks no language mandatory falls back to English and Hindi")
+		void defaultMandatory() throws IEMRException {
+			ProjectConsentConfigRequest request = validRequest();
+			request.getRegistration().setLanguages(new ArrayList<>(List.of("ta")));
+			List<LanguageMaster> languages = new ArrayList<>();
+			languages.add(new LanguageMaster("ta", "Tamil", null, true, null));
+			languages.add(new LanguageMaster("en", "English", null, true, false));
+
+			validator.validateAndNormalise(request, central(languages));
+
+			assertThat(request.getRegistration().getLanguages()).containsExactly("en", "hi", "ta");
 		}
 	}
 
