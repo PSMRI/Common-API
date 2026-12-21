@@ -53,8 +53,13 @@ import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
  * Reads the purposes and languages a project can choose from out of Consent-API. The purposes come from Consent-API's
  * purpose master ({@code GET /consent/v1/purposes}, Consent-API feature 013), so a purpose that no central notice
  * covers, such as the TM purpose {@code P-TELE}, can still be chosen. An older Consent-API without that endpoint
- * (404) falls back to the purposes of the active notices (REGISTRATION and REVISIT) in the reference language. The
- * languages are those the active notices are published in.
+ * (404) falls back to the purposes of the active notices (REGISTRATION and REVISIT) in the reference language.
+ *
+ * <p>Feature 018 (project languages): the languages come from Consent-API's language master
+ * ({@code GET /consent/v1/languages}, API 23: English and the 22 scheduled languages, English and Hindi
+ * mandatory), so a project can choose a language before its notice text is published. Each language keeps {@code hasNotice}: whether a
+ * central notice (REGISTRATION or REVISIT) is published in it. An older Consent-API without API 23 (404) falls back to
+ * the languages the active notices are published in, with English and Hindi marked mandatory.
  */
 @Component
 public class ConsentMastersClient {
@@ -62,6 +67,10 @@ public class ConsentMastersClient {
 	private static final String LANGUAGES_PATH = "/consent/v1/notices/active/languages?context={context}";
 	private static final String NOTICE_PATH = "/consent/v1/notices/active?context={context}&lang={lang}";
 	private static final String PURPOSES_PATH = "/consent/v1/purposes";
+	private static final String LANGUAGE_MASTER_PATH = "/consent/v1/languages";
+
+	/** The languages every project must offer when Consent-API does not say which (feature 018 FR-004). */
+	public static final List<String> DEFAULT_MANDATORY_LANGUAGES = List.of("en", "hi");
 
 	private final RestTemplate restTemplate;
 	private final String baseUrl;
@@ -96,7 +105,7 @@ public class ConsentMastersClient {
 			throw new ConsentServiceUnavailableException();
 		}
 		HttpEntity<Object> entity = RestTemplateUtil.createRequestEntity(null, authorization);
-		Map<String, LanguageMaster> languages = new LinkedHashMap<>();
+		Map<String, String> published = new LinkedHashMap<>();
 		Map<String, PurposeMaster> purposes = new LinkedHashMap<>();
 		for (ConsentContext context : ConsentContext.values()) {
 			JsonElement languageData = get(LANGUAGES_PATH, entity, context.name(), null);
@@ -105,7 +114,7 @@ public class ConsentMastersClient {
 					JsonObject o = e.getAsJsonObject();
 					String code = string(o, "languageCode");
 					if (code != null) {
-						languages.putIfAbsent(code, new LanguageMaster(code, string(o, "languageName"), true));
+						published.putIfAbsent(code, string(o, "languageName"));
 					}
 				}
 			}
@@ -119,8 +128,7 @@ public class ConsentMastersClient {
 					if (code == null) {
 						continue;
 					}
-					boolean mandatory = o.has("isMandatory") && !o.get("isMandatory").isJsonNull()
-							&& o.get("isMandatory").getAsBoolean();
+					boolean mandatory = bool(o, "isMandatory");
 					PurposeMaster existing = purposes.get(code);
 					if (existing == null) {
 						purposes.put(code, new PurposeMaster(code, string(o, "name"), mandatory));
@@ -131,8 +139,47 @@ public class ConsentMastersClient {
 			}
 		}
 		List<PurposeMaster> master = purposeMaster(entity);
+		List<LanguageMaster> languages = languageMaster(entity, published);
 		return new CentralLists(master != null ? master : new ArrayList<>(purposes.values()),
-				new ArrayList<>(languages.values()));
+				languages != null ? languages : publishedLanguages(published));
+	}
+
+	/**
+	 * Every active language from Consent-API's language master (API 23), in its order, with {@code hasNotice} set from
+	 * the published central notice languages; null when it has none (an older Consent-API).
+	 */
+	private List<LanguageMaster> languageMaster(HttpEntity<Object> entity, Map<String, String> published) {
+		JsonElement data;
+		try {
+			ResponseEntity<String> response = restTemplate.exchange(baseUrl + LANGUAGE_MASTER_PATH, HttpMethod.GET,
+					entity, String.class);
+			data = data(response);
+		} catch (HttpClientErrorException.NotFound e) {
+			return null;
+		} catch (RestClientException | IllegalStateException | JsonParseException e) {
+			throw new ConsentServiceUnavailableException(e);
+		}
+		if (data == null || !data.isJsonArray()) {
+			return null;
+		}
+		List<LanguageMaster> master = new ArrayList<>();
+		for (JsonElement e : data.getAsJsonArray()) {
+			JsonObject o = e.getAsJsonObject();
+			String code = string(o, "languageCode");
+			if (code != null) {
+				master.add(new LanguageMaster(code, string(o, "languageName"), string(o, "nativeName"),
+						published.containsKey(code), bool(o, "mandatory")));
+			}
+		}
+		return master;
+	}
+
+	/** The fallback list: the published central notice languages, English and Hindi mandatory. */
+	private static List<LanguageMaster> publishedLanguages(Map<String, String> published) {
+		List<LanguageMaster> languages = new ArrayList<>();
+		published.forEach((code, name) -> languages.add(
+				new LanguageMaster(code, name, null, true, DEFAULT_MANDATORY_LANGUAGES.contains(code))));
+		return languages;
 	}
 
 	/** Every active purpose from Consent-API's purpose master, or null when it has none (an older Consent-API). */
@@ -155,8 +202,7 @@ public class ConsentMastersClient {
 			JsonObject o = e.getAsJsonObject();
 			String code = string(o, "purposeCode");
 			if (code != null) {
-				boolean mandatory = o.has("isMandatory") && !o.get("isMandatory").isJsonNull()
-						&& o.get("isMandatory").getAsBoolean();
+				boolean mandatory = bool(o, "isMandatory");
 				master.add(new PurposeMaster(code, string(o, "name"), mandatory));
 			}
 		}
@@ -194,7 +240,11 @@ public class ConsentMastersClient {
 		return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : null;
 	}
 
-	/** The central purpose list and the published languages, as offered to the admin. */
+	private static boolean bool(JsonObject o, String key) {
+		return o.has(key) && !o.get(key).isJsonNull() && o.get(key).getAsBoolean();
+	}
+
+	/** The central purpose list and the language master, as offered to the admin. */
 	public static final class CentralLists {
 
 		private final List<PurposeMaster> purposes;
@@ -223,6 +273,12 @@ public class ConsentMastersClient {
 
 		public boolean hasLanguage(String code) {
 			return languages.stream().anyMatch(l -> l.getLanguageCode().equals(code));
+		}
+
+		/** The codes of the mandatory languages, in master order; empty when the master marks none. */
+		public List<String> mandatoryLanguages() {
+			return languages.stream().filter(l -> Boolean.TRUE.equals(l.getMandatory()))
+					.map(LanguageMaster::getLanguageCode).toList();
 		}
 	}
 }

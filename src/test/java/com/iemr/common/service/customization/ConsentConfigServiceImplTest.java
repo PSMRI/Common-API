@@ -279,7 +279,14 @@ class ConsentConfigServiceImplTest {
 					"WITNESSED=Guardian / Representative", "SIGNATURE_PHOTO=Signed consent form (signature / thumb)",
 					"OTP=OTP to patient's phone");
 			assertThat(masters.getAsJsonArray("purposes")).hasSize(2);
-			assertThat(masters.getAsJsonArray("languages")).hasSize(2);
+			assertThat(masters.getAsJsonArray("languages")).hasSize(3);
+			JsonObject assamese = masters.getAsJsonArray("languages").get(2).getAsJsonObject();
+			assertThat(assamese.get("languageCode").getAsString()).isEqualTo("as");
+			assertThat(assamese.get("hasNotice").getAsBoolean()).isFalse();
+			assertThat(assamese.get("mandatory").getAsBoolean()).isFalse();
+			assertThat(assamese.has("nativeName")).isTrue();
+			assertThat(masters.getAsJsonArray("languages").get(1).getAsJsonObject().get("mandatory").getAsBoolean())
+					.isTrue();
 			assertThat(masters.getAsJsonArray("projects").get(0).getAsJsonObject().get("version").getAsInt())
 					.isEqualTo(3);
 		}
