@@ -73,6 +73,28 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
+	@DisplayName("018: a missing or empty language list is returned as English and Hindi")
+	void emptyLanguagesBecomeMandatory() {
+		ContextConfig missing = validContext();
+		missing.setLanguages(null);
+		missing.setModes(null);
+		ContextConfig empty = validContext();
+		empty.setLanguages(new ArrayList<>());
+
+		assertThat(cleaner.clean(missing).getLanguages()).containsExactly("en", "hi");
+		assertThat(cleaner.clean(empty).getLanguages()).containsExactly("en", "hi");
+	}
+
+	@Test
+	@DisplayName("018: a chosen language list is kept as stored")
+	void chosenLanguagesKept() {
+		ContextConfig config = validContext();
+		config.setLanguages(new ArrayList<>(List.of("ta", "en")));
+
+		assertThat(cleaner.clean(config).getLanguages()).containsExactly("ta", "en");
+	}
+
+	@Test
 	@DisplayName("a context without modes is returned unchanged")
 	void noModes() {
 		ContextConfig config = validContext();

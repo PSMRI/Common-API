@@ -426,7 +426,7 @@ class ConsentConfigValidatorTest {
 	class Languages {
 
 		@Test
-		@DisplayName("an empty language list (every published language) is accepted")
+		@DisplayName("an empty language list is accepted")
 		void emptyAccepted() {
 			ContextConfig config = validContext();
 			config.setLanguages(new ArrayList<>());
@@ -470,14 +470,14 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("018: an empty list (every published language) is kept empty")
-		void emptyKept() throws IEMRException {
+		@DisplayName("018: an empty list is saved as the mandatory languages, English and Hindi")
+		void emptyBecomesMandatory() throws IEMRException {
 			ProjectConsentConfigRequest request = validRequest();
 			request.getRegistration().setLanguages(new ArrayList<>());
 
 			validator.validateAndNormalise(request, central());
 
-			assertThat(request.getRegistration().getLanguages()).isEmpty();
+			assertThat(request.getRegistration().getLanguages()).containsExactly("en", "hi");
 		}
 
 		@Test
