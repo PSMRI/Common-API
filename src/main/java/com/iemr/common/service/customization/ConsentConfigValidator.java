@@ -49,7 +49,7 @@ import com.iemr.common.utils.exception.IEMRException;
  *
  * <p>Feature 018 (project languages, FR-004): every language code must be in Consent-API's language master; the
  * mandatory languages (English and Hindi) are added when missing and listed first, so a project cannot drop them. An
- * empty list still means every published language and is kept as it is.
+ * empty list is saved as the mandatory languages only; it no longer means every published language.
  */
 @Component
 public class ConsentConfigValidator {
@@ -218,9 +218,7 @@ public class ConsentConfigValidator {
 				errors.add(prefix + ".languages: " + code + " appears more than once");
 			}
 		}
-		if (!languages.isEmpty()) {
-			config.setLanguages(withMandatoryFirst(languages, central));
-		}
+		config.setLanguages(withMandatoryFirst(languages, central));
 	}
 
 	/** The mandatory languages first (master order), then the others as given; codes are not repeated. */
