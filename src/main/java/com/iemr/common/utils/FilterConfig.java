@@ -41,13 +41,18 @@ public class FilterConfig {
     @Value("${cors.allowed-origins}")
     private String allowedOrigins;
 
+    /** Shared with Consent-API; lets it call the consent OTP for the beneficiary portal. Blank = off. */
+    @Value("${consent-api.service-key:}")
+    private String consentServiceKey;
+
     @Bean
     public FilterRegistrationBean<JwtUserIdValidationFilter> jwtUserIdValidationFilter(
             JwtAuthenticationUtil jwtAuthenticationUtil) {
         FilterRegistrationBean<JwtUserIdValidationFilter> registrationBean = new FilterRegistrationBean<>();
 
         // Pass allowedOrigins explicitly to the filter constructor
-        JwtUserIdValidationFilter filter = new JwtUserIdValidationFilter(jwtAuthenticationUtil, allowedOrigins);
+        JwtUserIdValidationFilter filter = new JwtUserIdValidationFilter(jwtAuthenticationUtil, allowedOrigins,
+                consentServiceKey);
 
         registrationBean.setFilter(filter);
         registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE);

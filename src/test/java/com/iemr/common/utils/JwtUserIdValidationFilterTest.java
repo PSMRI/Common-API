@@ -232,6 +232,54 @@ class JwtUserIdValidationFilterTest {
 	}
 
 	@Nested
+	@DisplayName("Consent-API service key (beneficiary consent portal OTP)")
+	class ConsentServiceKey {
+
+		private static final String KEY = "shared-consent-key-0123456789";
+
+		@ParameterizedTest(name = "{0}")
+		@ValueSource(strings = { "/beneficiaryConsent/sendConsent", "/beneficiaryConsent/validateConsent" })
+		@DisplayName("the consent OTP paths are served with the right key and no token")
+		void rightKeyOnTheOtpPaths(String path) throws Exception {
+			filter = new JwtUserIdValidationFilter(jwtAuthenticationUtil, ALLOWED_ORIGINS, KEY);
+			requestFor(path);
+			when(request.getHeader("X-Consent-Service-Key")).thenReturn(KEY);
+
+			filter.doFilter(request, response, filterChain);
+
+			verify(filterChain).doFilter(request, response);
+			verify(jwtAuthenticationUtil, never()).validateUserIdAndJwtToken(anyString());
+		}
+
+		@Test
+		@DisplayName("a wrong or missing key, another path or no configured key still needs a login")
+		void otherwiseALoginIsNeeded() throws Exception {
+			filter = new JwtUserIdValidationFilter(jwtAuthenticationUtil, ALLOWED_ORIGINS, KEY);
+			requestFor("/beneficiaryConsent/sendConsent");
+			when(request.getHeader("X-Consent-Service-Key")).thenReturn("wrong", (String) null);
+			filter.doFilter(request, response, filterChain);
+			filter.doFilter(request, response, filterChain);
+
+			when(request.getHeader("X-Consent-Service-Key")).thenReturn(KEY);
+			requestFor("/beneficiaryConsent/resendConsent");
+			filter.doFilter(request, response, filterChain);
+			requestFor("/user/getUser");
+			filter.doFilter(request, response, filterChain);
+
+			when(request.getRequestURI()).thenReturn("/elsewhere/beneficiaryConsent/sendConsent");
+			filter.doFilter(request, response, filterChain);
+
+			for (String unset : new String[] { "", "  ", null }) {
+				requestFor("/beneficiaryConsent/sendConsent");
+				new JwtUserIdValidationFilter(jwtAuthenticationUtil, ALLOWED_ORIGINS, unset)
+						.doFilter(request, response, filterChain);
+			}
+
+			verify(filterChain, never()).doFilter(request, response);
+		}
+	}
+
+	@Nested
 	@DisplayName("token validation")
 	class TokenValidation {
 
