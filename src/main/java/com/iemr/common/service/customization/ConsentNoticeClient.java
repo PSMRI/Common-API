@@ -64,6 +64,12 @@ public class ConsentNoticeClient {
 
 	static final String LEGACY_IMPORT_PATH = LEGACY_BATCHES_PATH + "/{batchId}/import";
 
+	static final String RIGHTS_PATH = "/consent/v1/admin/rights-requests";
+
+	static final String RIGHTS_LIST_PATH = RIGHTS_PATH + "?status={status}&type={type}&page={page}&size={size}";
+
+	static final String RIGHTS_ONE_PATH = RIGHTS_PATH + "/{referenceNo}";
+
 	private static final String STALE_VERSION = "STALE_VERSION";
 
 	private final RestTemplate restTemplate;
@@ -119,6 +125,31 @@ public class ConsentNoticeClient {
 	public JsonElement importLegacy(String batchId, String idempotencyKey, String authorization)
 			throws IEMRException {
 		return call(HttpMethod.POST, LEGACY_IMPORT_PATH, "{}", idempotencyKey, authorization, batchId);
+	}
+
+	/** A11: the review queue; blank status or type = all. */
+	public JsonElement rightsList(String status, String type, int page, int size, String authorization)
+			throws IEMRException {
+		return call(HttpMethod.GET, RIGHTS_LIST_PATH, null, null, authorization, status == null ? "" : status,
+				type == null ? "" : type, page, size);
+	}
+
+	/** A12: one request in full. */
+	public JsonElement rightsDetail(String referenceNo, String authorization) throws IEMRException {
+		return call(HttpMethod.GET, RIGHTS_ONE_PATH, null, null, authorization, referenceNo);
+	}
+
+	/** A13: the decision. */
+	public JsonElement rightsDecide(String referenceNo, String body, String idempotencyKey, String authorization)
+			throws IEMRException {
+		return call(HttpMethod.POST, RIGHTS_ONE_PATH + "/decision", body, idempotencyKey, authorization, referenceNo);
+	}
+
+	/** A14: the anonymisation or deletion was done. */
+	public JsonElement rightsComplete(String referenceNo, String body, String idempotencyKey, String authorization)
+			throws IEMRException {
+		return call(HttpMethod.POST, RIGHTS_ONE_PATH + "/completion", body, idempotencyKey, authorization,
+				referenceNo);
 	}
 
 	/**
