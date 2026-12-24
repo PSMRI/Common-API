@@ -22,6 +22,7 @@
 
 package com.iemr.common.utils.encryption;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -118,6 +119,19 @@ public class AESUtil {
             return decrypt(salt, iv, passPhrase, ct);
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** The payload {@link #decrypt(String, String)} reads: salt, IV (both hex) and the Base64 cipher text. */
+    public String encrypt(String passPhrase, String plainText) {
+        try {
+            String salt = toHex(generateRandom(saltLength / 2));
+            String iv = toHex(generateRandom(IV_SIZE / 8));
+            Cipher encryptCipher = Cipher.getInstance(CIPHER_ALGORITHM);
+            encryptCipher.init(Cipher.ENCRYPT_MODE, generateKey(salt, passPhrase), new IvParameterSpec(fromHex(iv)));
+            return salt + iv + toBase64(encryptCipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Encryption failed", e);
         }
     }
 

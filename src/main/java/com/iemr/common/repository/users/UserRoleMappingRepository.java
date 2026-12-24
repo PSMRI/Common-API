@@ -110,4 +110,10 @@ public interface UserRoleMappingRepository extends CrudRepository<UserServiceRol
 			+ "and psm.serviceProviderID = :serviceProviderId")
 	Long countActiveMappingsForProvider(@Param("userId") Long userId,
 			@Param("serviceProviderId") Short serviceProviderId);
+
+	/** Active role mappings of a user at one facility (provider service map). */
+	@Query("select count(map) from UserServiceRoleMapping map where map.UserID = :userId and map.Deleted = false "
+			+ "and map.providerServiceMapID = :providerServiceMapId")
+	long countActiveMappings(@Param("userId") Long userId,
+			@Param("providerServiceMapId") Integer providerServiceMapId);
 }

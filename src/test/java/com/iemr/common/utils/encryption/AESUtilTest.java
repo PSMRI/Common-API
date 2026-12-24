@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Covers the CryptoJS-compatible AES decryption used for password handling.
  *
- * <p>The class only decrypts, so the fixtures are encrypted here with the same
+ * <p>The decryption fixtures are encrypted here with the same
  * PBKDF2 + AES/CBC/ISO10126Padding scheme the production code expects. That both
  * pins the wire format and exercises the real cipher rather than a stub.
  */
@@ -200,5 +200,15 @@ class AESUtilTest {
 	void dataTypeEnumValues() {
 		assertThat(AESUtil.DataType.values()).containsExactly(AESUtil.DataType.HEX, AESUtil.DataType.BASE64);
 		assertThat(AESUtil.DataType.valueOf("BASE64")).isEqualTo(AESUtil.DataType.BASE64);
+	}
+
+	@Test
+	@DisplayName("encrypt produces a payload that decrypt reads, different each time")
+	void encryptRoundTrips() {
+		AESUtil aes = new AESUtil();
+		String payload = aes.encrypt("phrase", "pässword 1");
+
+		assertThat(aes.decrypt("phrase", payload)).isEqualTo("pässword 1");
+		assertThat(aes.encrypt("phrase", "pässword 1")).isNotEqualTo(payload);
 	}
 }
