@@ -130,7 +130,7 @@ class ConsentNoticeServiceImplTest {
 		ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
 		verify(client).publish(eq(3), eq("REVISIT"), body.capture(), eq(IDEM), eq(AUTH));
 		assertThat(JsonParser.parseString(body.getValue()))
-				.isEqualTo(JsonParser.parseString("{\"requireReconsent\":true,\"translateTo\":[\"hi\"]}"));
+				.isEqualTo(JsonParser.parseString("{\"requireReconsent\":true}"));
 	}
 
 	@Test

@@ -71,8 +71,15 @@ public class ConsentConfigMasters {
 		private String languageCode;
 		@Expose
 		private String languageName;
+		/** The name in the language's own script (null on a Consent-API without the language master). */
+		@Expose
+		private String nativeName;
+		/** True when a central notice (REGISTRATION or REVISIT) is published in this language. */
 		@Expose
 		private Boolean hasNotice;
+		/** True for the languages every project must offer (English, Hindi); a save adds them. */
+		@Expose
+		private Boolean mandatory;
 	}
 
 	@Data

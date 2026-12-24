@@ -96,6 +96,27 @@ class ConsentNoticeClientTest {
 	}
 
 	@Test
+	void rightsCallsForwardToTheReviewQueue() throws Exception {
+		answer(ConsentNoticeClient.RIGHTS_LIST_PATH, HttpMethod.GET, "{\"data\":{\"total\":0}}");
+		answer(ConsentNoticeClient.RIGHTS_ONE_PATH, HttpMethod.GET, "{\"data\":{\"referenceNo\":\"RR1\"}}");
+		answer(ConsentNoticeClient.RIGHTS_ONE_PATH + "/decision", HttpMethod.POST, "{\"data\":{}}");
+		answer(ConsentNoticeClient.RIGHTS_ONE_PATH + "/completion", HttpMethod.POST, "{\"data\":{}}");
+
+		assertThat(client.rightsList(null, null, 0, 20, AUTH).toString()).isEqualTo("{\"total\":0}");
+		client.rightsList("OPEN", "ERASURE", 1, 10, AUTH);
+		assertThat(client.rightsDetail("RR26122312345", AUTH).toString()).contains("RR1");
+		client.rightsDecide("RR26122312345", "{\"decision\":\"DELETE\"}", IDEM, AUTH);
+		client.rightsComplete("RR26122312345", "{\"note\":\"done\"}", IDEM, AUTH);
+
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.RIGHTS_LIST_PATH), eq(HttpMethod.GET),
+				any(HttpEntity.class), eq(String.class), eq(""), eq(""), eq(0), eq(20));
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.RIGHTS_LIST_PATH), eq(HttpMethod.GET),
+				any(HttpEntity.class), eq(String.class), eq("OPEN"), eq("ERASURE"), eq(1), eq(10));
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.RIGHTS_ONE_PATH + "/completion"),
+				eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class), eq("RR26122312345"));
+	}
+
+	@Test
 	void draftAndPublishForwardTheBodyAndIdempotencyKey() throws Exception {
 		answer(ConsentNoticeClient.DRAFT_PATH, HttpMethod.PUT, "{\"data\":{\"languageCode\":\"en\"}}");
 		answer(ConsentNoticeClient.PUBLISH_PATH, HttpMethod.POST, "{\"data\":null}");

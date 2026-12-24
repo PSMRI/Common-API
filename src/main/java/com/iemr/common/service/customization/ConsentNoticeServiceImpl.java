@@ -41,7 +41,7 @@ import com.iemr.common.utils.exception.IEMRException;
 @Service
 public class ConsentNoticeServiceImpl implements ConsentNoticeService {
 
-	static final String ENGLISH_ONLY = "Only English can be edited; translations are generated on publish";
+	static final String ENGLISH_ONLY = "Only English can be edited here; enter other languages in Admin";
 
 	private final ConsentNoticeClient client;
 
@@ -87,7 +87,6 @@ public class ConsentNoticeServiceImpl implements ConsentNoticeService {
 		access.requireOwnedProject(target.projectId(), target.serviceProviderId(), userId);
 		JsonObject options = new JsonObject();
 		copy(body, options, "requireReconsent");
-		copy(body, options, "translateTo");
 		return forward(() -> client.publish(target.projectId(), target.context(), options.toString(),
 				idempotencyKey, authorization));
 	}

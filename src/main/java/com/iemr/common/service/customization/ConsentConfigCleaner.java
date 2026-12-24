@@ -21,6 +21,7 @@
  */
 package com.iemr.common.service.customization;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -36,6 +37,9 @@ import com.iemr.common.data.customization.consent.ModeEntry;
  * saved before the reviewed mode list may still allow VOICE_CLIP or carry the retired photo and voice settings;
  * they are removed in the response only. The stored row and its version are never changed here: the next save by
  * the administrator stores the cleaned form.
+ *
+ * <p>Feature 018: a stored empty (or missing) language list is returned as the mandatory languages (English and
+ * Hindi), the same rule a save applies, instead of meaning every published language.
  */
 @Component
 public class ConsentConfigCleaner {
@@ -47,7 +51,13 @@ public class ConsentConfigCleaner {
 	 * @return the same object, without retired modes or settings
 	 */
 	public ContextConfig clean(ContextConfig stored) {
-		if (stored == null || stored.getModes() == null) {
+		if (stored == null) {
+			return null;
+		}
+		if (stored.getLanguages() == null || stored.getLanguages().isEmpty()) {
+			stored.setLanguages(new ArrayList<>(ConsentMastersClient.DEFAULT_MANDATORY_LANGUAGES));
+		}
+		if (stored.getModes() == null) {
 			return stored;
 		}
 		List<ModeEntry> modes = stored.getModes();

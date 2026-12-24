@@ -22,6 +22,8 @@
 package com.iemr.common.utils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -47,11 +49,29 @@ public class JwtUserIdValidationFilter implements Filter {
 	private final Logger logger = LoggerFactory.getLogger(this.getClass().getName());
 	private final String allowedOrigins;
 
+	/** Header Consent-API sends with the key it shares with Common-API ({@code consent-api.service-key}). */
+	static final String CONSENT_SERVICE_KEY_HEADER = "X-Consent-Service-Key";
+
+	/**
+	 * Consent OTP paths Consent-API calls for the beneficiary consent portal, where the beneficiary has no login:
+	 * allowed with the shared service key instead of a JWT, and only these.
+	 */
+	static final Set<String> CONSENT_SERVICE_PATHS = Set.of("/beneficiaryConsent/sendConsent",
+			"/beneficiaryConsent/validateConsent");
+
+	private final byte[] consentServiceKey;
 
 	public JwtUserIdValidationFilter(JwtAuthenticationUtil jwtAuthenticationUtil,
 			String allowedOrigins) {
+		this(jwtAuthenticationUtil, allowedOrigins, "");
+	}
+
+	public JwtUserIdValidationFilter(JwtAuthenticationUtil jwtAuthenticationUtil,
+			String allowedOrigins, String consentServiceKey) {
 		this.jwtAuthenticationUtil = jwtAuthenticationUtil;
 		this.allowedOrigins = allowedOrigins;
+		this.consentServiceKey = consentServiceKey == null || consentServiceKey.isBlank() ? null
+				: consentServiceKey.getBytes(StandardCharsets.UTF_8);
 	}
 
 	@Override
@@ -119,6 +139,14 @@ public class JwtUserIdValidationFilter implements Filter {
 		}
 
 		logger.info("JwtUserIdValidationFilter invoked for path: " + path);
+
+        // Consent-API calling the consent OTP for the beneficiary consent portal: no user login,
+        // the shared service key instead. The key and the request body are never logged.
+        if (isConsentServiceCall(request, path, contextPath)) {
+            logger.info("Consent-API service call - service key accepted: {}", path);
+            filterChain.doFilter(servletRequest, servletResponse);
+            return;
+        }
 
         // Public video-consultation resolve endpoint: hit by SMS recipients on
         // phone browsers that have no app session. Skip ALL auth — the JWT minted
@@ -213,6 +241,20 @@ public class JwtUserIdValidationFilter implements Filter {
         String base = (contextPath == null ? "" : contextPath).toLowerCase();
         // match /platform-feedback and anything under it
         return normalized.startsWith(base + "/platform-feedback");
+    }
+
+    /**
+     * A consent OTP path called by Consent-API with the right service key (constant-time compare). Off when no key
+     * is configured.
+     */
+    private boolean isConsentServiceCall(HttpServletRequest request, String path, String contextPath) {
+        if (consentServiceKey == null || path == null) return false;
+        String base = contextPath == null ? "" : contextPath;
+        if (!path.startsWith(base) || !CONSENT_SERVICE_PATHS.contains(path.substring(base.length()))) {
+            return false;
+        }
+        String sent = request.getHeader(CONSENT_SERVICE_KEY_HEADER);
+        return sent != null && MessageDigest.isEqual(consentServiceKey, sent.getBytes(StandardCharsets.UTF_8));
     }
 
     /**

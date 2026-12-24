@@ -45,14 +45,23 @@ final class ConsentConfigFixtures {
 	private ConsentConfigFixtures() {
 	}
 
-	/** P-REG is centrally mandatory, P-SMS optional; notices are published in en and hi. */
+	/**
+	 * P-REG is centrally mandatory, P-SMS optional; the language master has en and hi (mandatory, notices published)
+	 * and as (optional, no notice yet).
+	 */
 	static CentralLists central() {
+		List<LanguageMaster> languages = new ArrayList<>();
+		languages.add(new LanguageMaster("en", "English", "English", true, true));
+		languages.add(new LanguageMaster("hi", "Hindi", "\u0939\u093f\u0928\u094d\u0926\u0940", true, true));
+		languages.add(new LanguageMaster("as", "Assamese", "\u0985\u09b8\u09ae\u09c0\u09af\u09bc\u09be", false, false));
+		return central(languages);
+	}
+
+	/** The fixture purposes with the given languages. */
+	static CentralLists central(List<LanguageMaster> languages) {
 		List<PurposeMaster> purposes = new ArrayList<>();
 		purposes.add(new PurposeMaster("P-REG", "Registration", true));
 		purposes.add(new PurposeMaster("P-SMS", "SMS reminders", false));
-		List<LanguageMaster> languages = new ArrayList<>();
-		languages.add(new LanguageMaster("en", "English", true));
-		languages.add(new LanguageMaster("hi", "Hindi", true));
 		return new CentralLists(purposes, languages);
 	}
 

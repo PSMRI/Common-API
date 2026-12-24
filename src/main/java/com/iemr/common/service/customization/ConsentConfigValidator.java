@@ -23,6 +23,7 @@ package com.iemr.common.service.customization;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -45,6 +46,10 @@ import com.iemr.common.utils.exception.IEMRException;
  *
  * <p>Feature 005 (reviewed mode list, 3 Nov 2026): VOICE_CLIP is refused as an allowed or default mode (FR-002);
  * only OTP and WITNESSED keep settings, so the retired photo and voice settings are dropped (FR-003, FR-004).
+ *
+ * <p>Feature 018 (project languages, FR-004): every language code must be in Consent-API's language master; the
+ * mandatory languages (English and Hindi) are added when missing and listed first, so a project cannot drop them. An
+ * empty list is saved as the mandatory languages only; it no longer means every published language.
  */
 @Component
 public class ConsentConfigValidator {
@@ -105,7 +110,7 @@ public class ConsentConfigValidator {
 			errors.add(prefix + ".defaultMode must be one of the allowed modes");
 		}
 		validatePurposes(prefix, config.getPurposes(), central, errors);
-		validateLanguages(prefix, config.getLanguages(), central, errors);
+		validateLanguages(prefix, config, central, errors);
 		validateGuardian(prefix, config.getGuardian(), enabled, errors);
 	}
 
@@ -194,8 +199,8 @@ public class ConsentConfigValidator {
 		}
 	}
 
-	private void validateLanguages(String prefix, List<String> languages, CentralLists central,
-			List<String> errors) {
+	private void validateLanguages(String prefix, ContextConfig config, CentralLists central, List<String> errors) {
+		List<String> languages = config.getLanguages();
 		if (languages == null) {
 			errors.add(prefix + ".languages is required");
 			return;
@@ -213,6 +218,18 @@ public class ConsentConfigValidator {
 				errors.add(prefix + ".languages: " + code + " appears more than once");
 			}
 		}
+		config.setLanguages(withMandatoryFirst(languages, central));
+	}
+
+	/** The mandatory languages first (master order), then the others as given; codes are not repeated. */
+	private static List<String> withMandatoryFirst(List<String> languages, CentralLists central) {
+		List<String> mandatory = central.mandatoryLanguages();
+		if (mandatory.isEmpty()) {
+			mandatory = ConsentMastersClient.DEFAULT_MANDATORY_LANGUAGES;
+		}
+		Set<String> ordered = new LinkedHashSet<>(mandatory);
+		ordered.addAll(languages);
+		return new ArrayList<>(ordered);
 	}
 
 	private void validateGuardian(String prefix, GuardianRule guardian, boolean consentEnabled, List<String> errors) {
