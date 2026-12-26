@@ -691,6 +691,13 @@ public class SMSServiceImpl implements SMSService {
 		}
 		if (request.getSmsText() != null) {
 			smsToSend = request.getSmsText();
+			// A ready-made text (the consent SMS) keeps its template, so publishSMS finds the DLT template ID.
+			if (request.getSmsTemplateID() != null) {
+				SMSTemplate textTemplate = smsTemplateRepository.findBySmsTemplateID(request.getSmsTemplateID());
+				if (textTemplate != null && !Boolean.TRUE.equals(textTemplate.getDeleted())) {
+					sms.setSmsTemplateID(textTemplate.getSmsTemplateID());
+				}
+			}
 		} else {
 			smsTemplate = smsTemplateRepository.findBySmsTemplateID(request.getSmsTemplateID());
 			if(null != smsTemplate) {
