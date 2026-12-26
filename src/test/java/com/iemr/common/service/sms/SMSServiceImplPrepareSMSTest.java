@@ -180,6 +180,34 @@ class SMSServiceImplPrepareSMSTest {
 			assertThat(saved.getReceivingUserID()).isEqualTo(7L);
 			assertThat(saved.getSmsTriggerDate()).isNotNull();
 		}
+
+		@Test
+		@DisplayName("keeps the template of a ready-made text, so the DLT template ID is found when sending")
+		void keepsTheTemplateOfAReadyMadeText() throws Exception {
+			SMSRequest request = request();
+			request.setSmsText("Dear Beneficiary, your consent is recorded.");
+			when(smsTemplateRepository.findBySmsTemplateID(TEMPLATE_ID))
+					.thenReturn(template("UAT Consent Message", "Dear Beneficiary, $$text$$"));
+
+			SMSNotification saved = capture(request);
+
+			assertThat(saved.getSmsTemplateID()).isEqualTo(TEMPLATE_ID);
+			assertThat(saved.getSms()).isEqualTo("Dear Beneficiary, your consent is recorded.");
+		}
+
+		@Test
+		@DisplayName("does not keep a deleted or unknown template with a ready-made text")
+		void ignoresADeletedOrUnknownTemplate() throws Exception {
+			SMSRequest request = request();
+			request.setSmsText("Consent recorded");
+			SMSTemplate deleted = template("Consent Message", "x");
+			deleted.setDeleted(true);
+			when(smsTemplateRepository.findBySmsTemplateID(TEMPLATE_ID)).thenReturn(deleted);
+			assertThat(capture(request).getSmsTemplateID()).isNull();
+
+			when(smsTemplateRepository.findBySmsTemplateID(TEMPLATE_ID)).thenReturn(null);
+			assertThat(capture(request).getSmsTemplateID()).isNull();
+		}
 	}
 
 	/** Runs one request through sendSMS and returns the notification that was stored. */
