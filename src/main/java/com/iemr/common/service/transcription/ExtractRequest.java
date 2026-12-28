@@ -24,6 +24,7 @@ package com.iemr.common.service.transcription;
 import org.springframework.web.multipart.MultipartFile;
 
 import lombok.Data;
+import lombok.ToString;
 
 /**
  * The parts of POST /transcription/v1/extract, as sent. Everything is text here so that a missing or badly typed
@@ -32,6 +33,7 @@ import lombok.Data;
 @Data
 public class ExtractRequest {
 	private MultipartFile file;
+	@ToString.Exclude
 	private String text;
 	private String providerServiceMapID;
 	private String serviceLine;

@@ -33,7 +33,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
@@ -91,7 +90,7 @@ public class CentralTranscriptionClient {
 
 	/** @param fields the text parts of the request, already validated */
 	JsonObject extract(DictationInput input, Map<String, String> fields) throws TranscriptionException {
-		MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+		MultiValueMap<String, Object> parts = new HttpClients.UnloggedParts();
 		fields.forEach((name, value) -> parts.add(name, AlgoSuiteClient.textPart(value)));
 		if (input.isAudio()) {
 			parts.add("file", AlgoSuiteClient.filePart(input));
@@ -168,7 +167,8 @@ public class CentralTranscriptionClient {
 			// doLogout is left out on purpose: it would end the sessions of the other vans using this account.
 			Map<String, String> body = Map.of("userName", settings.getUsername(), "password",
 					aesUtil.encrypt(passPhrase, settings.getPassword()));
-			ResponseEntity<String> response = rest.postForEntity(settings.getUrl() + LOGIN_PATH, body, String.class);
+			ResponseEntity<String> response = rest.postForEntity(settings.getUrl() + LOGIN_PATH,
+					HttpClients.unloggedJson(body), String.class);
 			String key = JsonFields.text(JsonFields.object(JsonFields.parseObject(response.getBody()), "data"), "key");
 			String jwt = jwtCookie(response.getHeaders().get(HttpHeaders.SET_COOKIE));
 			if (key != null && jwt != null) {

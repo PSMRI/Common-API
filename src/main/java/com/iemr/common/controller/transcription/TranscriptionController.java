@@ -21,6 +21,8 @@
  */
 package com.iemr.common.controller.transcription;
 
+import java.nio.charset.StandardCharsets;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -70,7 +72,7 @@ public class TranscriptionController {
 
 	@Operation(summary = "Whether dictation is enabled for the facility, and the recording limits")
 	@GetMapping("/status")
-	public String status(@RequestParam(required = false) String providerServiceMapID, HttpServletRequest request) {
+	public byte[] status(@RequestParam(required = false) String providerServiceMapID, HttpServletRequest request) {
 		return answer("status", request, caller -> transcriptionService.status(providerServiceMapID, caller));
 	}
 
@@ -80,18 +82,23 @@ public class TranscriptionController {
 			+ "5000 and data.code STT_DISABLED, STT_FORBIDDEN, STT_VALIDATION, STT_UNSUPPORTED_MEDIA, "
 			+ "STT_FILE_TOO_LARGE, STT_NO_SPEECH, STT_EMPTY_RESULT or STT_PROVIDER_UNAVAILABLE.")
 	@PostMapping(value = "/extract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public String extract(@ModelAttribute ExtractRequest extractRequest, HttpServletRequest request) {
+	public byte[] extract(@ModelAttribute ExtractRequest extractRequest, HttpServletRequest request) {
 		return answer("extract", request, caller -> transcriptionService.extract(extractRequest, caller));
 	}
 
 	@Operation(summary = "Record how many draft items were accepted, edited and rejected", description = "Body: "
 			+ "{\"accepted\": 5, \"edited\": 1, \"rejected\": 0}. Sent after the visit is saved.")
 	@PostMapping(value = "/extract/{logId}/feedback", consumes = MediaType.APPLICATION_JSON_VALUE)
-	public String feedback(@PathVariable String logId, @RequestBody String body, HttpServletRequest request) {
+	public byte[] feedback(@PathVariable String logId, @RequestBody String body, HttpServletRequest request) {
 		return answer("feedback", request, caller -> transcriptionService.feedback(logId, body, caller));
 	}
 
-	private String answer(String endpoint, HttpServletRequest request, Call call) {
+	/** The answer as bytes: Spring writes the start of a String answer, so clinical text, to the log at DEBUG. */
+	private byte[] answer(String endpoint, HttpServletRequest request, Call call) {
+		return answerText(endpoint, request, call).getBytes(StandardCharsets.UTF_8);
+	}
+
+	private String answerText(String endpoint, HttpServletRequest request, Call call) {
 		Caller caller = new Caller(jwtUtil.getUserIdFromRequest(request), jwtUtil.getUsernameFromRequest(request));
 		try {
 			OutputResponse response = new OutputResponse();

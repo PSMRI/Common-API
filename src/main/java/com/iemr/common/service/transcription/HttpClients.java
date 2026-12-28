@@ -22,11 +22,19 @@
 package com.iemr.common.service.transcription;
 
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestTemplate;
+
+import com.google.gson.Gson;
 
 /**
  * HTTP clients with their own timeouts; the shared RestTemplate has none. The JDK client is used because
@@ -35,6 +43,24 @@ import org.springframework.web.client.RestTemplate;
 final class HttpClients {
 
 	private HttpClients() {
+	}
+
+	/** Multipart fields that RestTemplate cannot write to the log: at DEBUG it logs the body of every request. */
+	static final class UnloggedParts extends LinkedMultiValueMap<String, Object> {
+
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public String toString() {
+			return "parts not logged";
+		}
+	}
+
+	/** A JSON body as bytes, which RestTemplate does not write to the log in readable form. */
+	static HttpEntity<byte[]> unloggedJson(Map<String, String> body) {
+		HttpHeaders headers = new HttpHeaders();
+		headers.setContentType(MediaType.APPLICATION_JSON);
+		return new HttpEntity<>(new Gson().toJson(body).getBytes(StandardCharsets.UTF_8), headers);
 	}
 
 	static RestTemplate restTemplate(int connectTimeoutMs, int readTimeoutMs) {

@@ -62,6 +62,8 @@ public class TranscriptionServiceImpl implements TranscriptionService {
 
 	private final UserRoleMappingRepository userRoleMappingRepository;
 
+	private final RequestConnection requestConnection;
+
 	private final Semaphore slots;
 
 	private final long slotWaitMs;
@@ -70,15 +72,16 @@ public class TranscriptionServiceImpl implements TranscriptionService {
 	public TranscriptionServiceImpl(TranscriptionProperties properties, ExtractRequestValidator validator,
 			AlgoSuiteClient algoSuiteClient, AlgoSuiteMapper mapper, CentralTranscriptionClient centralClient,
 			TranscriptionLogger transcriptionLogger, TranscriptionLogRepository logRepository,
-			UserRoleMappingRepository userRoleMappingRepository) {
+			UserRoleMappingRepository userRoleMappingRepository, RequestConnection requestConnection) {
 		this(properties, validator, algoSuiteClient, mapper, centralClient, transcriptionLogger, logRepository,
-				userRoleMappingRepository, SLOT_WAIT_MS);
+				userRoleMappingRepository, requestConnection, SLOT_WAIT_MS);
 	}
 
 	TranscriptionServiceImpl(TranscriptionProperties properties, ExtractRequestValidator validator,
 			AlgoSuiteClient algoSuiteClient, AlgoSuiteMapper mapper, CentralTranscriptionClient centralClient,
 			TranscriptionLogger transcriptionLogger, TranscriptionLogRepository logRepository,
-			UserRoleMappingRepository userRoleMappingRepository, long slotWaitMs) {
+			UserRoleMappingRepository userRoleMappingRepository, RequestConnection requestConnection,
+			long slotWaitMs) {
 		this.properties = properties;
 		this.validator = validator;
 		this.algoSuiteClient = algoSuiteClient;
@@ -87,6 +90,7 @@ public class TranscriptionServiceImpl implements TranscriptionService {
 		this.transcriptionLogger = transcriptionLogger;
 		this.logRepository = logRepository;
 		this.userRoleMappingRepository = userRoleMappingRepository;
+		this.requestConnection = requestConnection;
 		this.slots = new Semaphore(properties.getMaxConcurrent(), true);
 		this.slotWaitMs = slotWaitMs;
 	}
@@ -114,6 +118,7 @@ public class TranscriptionServiceImpl implements TranscriptionService {
 		ExtractRequestValidator.Details details = validator.details(request);
 		DictationInput input = validator.input(request);
 		if (properties.isForward()) {
+			requestConnection.release();
 			return centralClient.extract(input, forwardFields(psmId, details, requestedBy));
 		}
 		return extractDirect(input, newRow(psmId, details, input, requestedBy, caller.userName()));
@@ -121,6 +126,7 @@ public class TranscriptionServiceImpl implements TranscriptionService {
 
 	private JsonObject extractDirect(DictationInput input, TranscriptionLog newRow) throws TranscriptionException {
 		TranscriptionLog row = transcriptionLogger.start(newRow);
+		requestConnection.release();
 		String requestId = row.getLogId() == null ? UUID.randomUUID().toString() : row.getLogId().toString();
 		long startedAt = System.nanoTime();
 		boolean slotTaken = false;
@@ -177,6 +183,7 @@ public class TranscriptionServiceImpl implements TranscriptionService {
 			counts.addProperty("edited", edited);
 			counts.addProperty("rejected", rejected);
 			counts.addProperty(REQUESTED_BY, requestedBy);
+			requestConnection.release();
 			return centralClient.feedback(id, counts);
 		}
 		TranscriptionLog row = logRepository.findById(id.longValue()).orElse(null);

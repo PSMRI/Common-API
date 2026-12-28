@@ -28,7 +28,9 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -47,6 +49,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -66,6 +69,7 @@ class TranscriptionServiceImplTest {
 	private final CentralTranscriptionClient central = mock(CentralTranscriptionClient.class);
 	private final TranscriptionLogRepository logs = mock(TranscriptionLogRepository.class);
 	private final UserRoleMappingRepository mappings = mock(UserRoleMappingRepository.class);
+	private final RequestConnection requestConnection = mock(RequestConnection.class);
 	private TranscriptionServiceImpl service;
 
 	@BeforeEach
@@ -82,7 +86,8 @@ class TranscriptionServiceImplTest {
 		});
 		when(algoSuite.transcribe(any(), any())).thenReturn(new Extraction(new JsonObject(), "alg-9"));
 		service = new TranscriptionServiceImpl(properties, new ExtractRequestValidator(properties), algoSuite,
-				new AlgoSuiteMapper(Clock.systemUTC()), central, new TranscriptionLogger(logs), logs, mappings, 20);
+				new AlgoSuiteMapper(Clock.systemUTC()), central, new TranscriptionLogger(logs), logs, mappings,
+				requestConnection, 20);
 	}
 
 	private static ExtractRequest textRequest() {
@@ -123,6 +128,21 @@ class TranscriptionServiceImplTest {
 		ArgumentCaptor<TranscriptionLog> row = ArgumentCaptor.forClass(TranscriptionLog.class);
 		verify(logs, atLeastOnce()).save(row.capture());
 		return row.getValue();
+	}
+
+	@Test
+	void freesTheDatabaseConnectionBeforeCallingAnotherServer() throws Exception {
+		service.extract(textRequest(), DOCTOR);
+		InOrder direct = inOrder(logs, requestConnection, algoSuite);
+		direct.verify(logs).save(any());
+		direct.verify(requestConnection).release();
+		direct.verify(algoSuite).transcribe(any(), any());
+
+		properties.setMode(TranscriptionProperties.Mode.FORWARD);
+		service.extract(textRequest(), DOCTOR);
+		InOrder forward = inOrder(requestConnection, central);
+		forward.verify(requestConnection, times(2)).release();
+		forward.verify(central).extract(any(), any());
 	}
 
 	@Test

@@ -37,7 +37,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
@@ -153,7 +152,7 @@ public class AlgoSuiteClient {
 		headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 		headers.setAccept(List.of(MediaType.APPLICATION_JSON));
 		headers.set(REQUEST_ID, requestId);
-		MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+		MultiValueMap<String, Object> parts = new HttpClients.UnloggedParts();
 		if (input.isAudio()) {
 			parts.add("audio_file", filePart(input));
 		} else {
@@ -218,7 +217,8 @@ public class AlgoSuiteClient {
 		}
 		try {
 			Map<String, String> body = Map.of("username", settings.getUsername(), "password", settings.getPassword());
-			String answer = loginRest.postForObject(settings.getBaseUrl() + LOGIN_PATH, body, String.class);
+			String answer = loginRest.postForObject(settings.getBaseUrl() + LOGIN_PATH,
+					HttpClients.unloggedJson(body), String.class);
 			String newToken = JsonFields.text(JsonFields.parseObject(answer), "access_token");
 			if (newToken != null && !newToken.isBlank()) {
 				return newToken;

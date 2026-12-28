@@ -28,13 +28,19 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import org.apache.commons.logging.Log;
+import org.apache.log4j.Level;
+import org.apache.log4j.Logger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,14 +69,18 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter;
+import org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.iemr.common.data.transcription.TranscriptionLog;
 import com.iemr.common.repository.transcription.TranscriptionLogRepository;
 import com.iemr.common.repository.users.UserRoleMappingRepository;
+import com.iemr.common.service.transcription.AlgoSuiteClient;
 import com.iemr.common.utils.JwtUtil;
 import com.iemr.common.utils.encryption.AESUtil;
 import com.iemr.common.utils.exception.GlobalExceptionHandler;
@@ -112,6 +122,8 @@ class TranscriptionHttpTest {
 	static {
 		// The test classpath binds SLF4J to Log4j, which Spring Boot's logging setup refuses.
 		System.setProperty(LOGGING_SYSTEM, "none");
+		// The test's own client would log every byte of the 27 MB upload.
+		Logger.getLogger("org.apache.hc").setLevel(Level.INFO);
 	}
 
 	private static final HttpServer ALGOSUITE = startStub();
@@ -121,6 +133,10 @@ class TranscriptionHttpTest {
 
 	@Autowired
 	private TestRestTemplate http;
+	@Autowired
+	private AlgoSuiteClient algoSuiteClient;
+	@Autowired
+	private RequestMappingHandlerAdapter handlerAdapter;
 	@MockBean
 	private TranscriptionLogRepository logs;
 	@MockBean
@@ -247,6 +263,40 @@ class TranscriptionHttpTest {
 		assertThat(RECEIVED).hasSize(1);
 		assertThat(RECEIVED.get(0)).contains("filename=\"dictation.wav\"", "Content-Type: audio/wav")
 				.doesNotContain("Ravi", "Content-Length: null");
+	}
+
+	/** UAT logs at DEBUG, where Spring writes request and response bodies to the log. */
+	@Test
+	void nothingDictatedAndNoCredentialsReachTheLogAtDebug() {
+		List<String> logged = new CopyOnWriteArrayList<>();
+		Log debugLog = (Log) Proxy.newProxyInstance(Log.class.getClassLoader(), new Class<?>[] { Log.class },
+				(proxy, method, args) -> {
+					if (method.getName().startsWith("is")) {
+						return !"isTraceEnabled".equals(method.getName());
+					}
+					logged.add(String.valueOf(args[0]));
+					return null;
+				});
+		Map<Object, Object> loggersBefore = new IdentityHashMap<>();
+		List.of("loginRest", "textRest").forEach(field -> loggersBefore
+				.put(ReflectionTestUtils.getField(algoSuiteClient, field), null));
+		handlerAdapter.getReturnValueHandlers().stream().filter(RequestResponseBodyMethodProcessor.class::isInstance)
+				.forEach(handler -> loggersBefore.put(handler, null));
+		loggersBefore.replaceAll((owner, none) -> ReflectionTestUtils.getField(owner, "logger"));
+		MultiValueMap<String, Object> parts = fields();
+		parts.add("text", "patient Ravi has fever");
+		ReflectionTestUtils.setField(algoSuiteClient, "token", null);
+		try {
+			loggersBefore.keySet().forEach(owner -> ReflectionTestUtils.setField(owner, "logger", debugLog));
+			assertThat(extract(parts).get("statusCode").getAsInt()).isEqualTo(200);
+		} finally {
+			loggersBefore.forEach((owner, logger) -> ReflectionTestUtils.setField(owner, "logger", logger));
+		}
+
+		assertThat(logged).as("login, dictation and answer").filteredOn(line -> line.startsWith("Writing ["))
+				.hasSize(3);
+		assertThat(String.join("\n", logged)).doesNotContain("secret", "Ravi", "fever", "chiefComplaints",
+				"Sore throat");
 	}
 
 	@Test
