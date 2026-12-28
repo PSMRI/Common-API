@@ -1,0 +1,18 @@
+{"extracted_data":{
+"history":[{"history_type":"Past Medical History","details":"Type 2 diabetes for 8 years","onset":"2018","status":"Chronic","significance":"Raises infection risk"}],
+"symptoms":[{"symptom_description":"Sore throat","duration":"3 days","severity":"Mild","character":"Painful on swallowing","location":"Throat"}],
+"findings":[{"finding_description":"Throat mildly congested","body_system":"ENT","significance":"Consistent with viral infection"}],
+"investigations":[{"investigation_name":"HbA1c","result":7.8,"unit":"%","reference_range":"4.0-5.6","flag":"HIGH","profile":"Diabetes panel","result_timestamp":"2026-11-20"}],
+"diagnoses":[{"diagnosis_description":"Viral upper respiratory tract infection","diagnosis_type":"PRINCIPAL","icd_code":"J06.9","status":"Active"}],
+"treatments":[{"medication_name":"Paracetamol","dosage":"500 mg","frequency":"Every 8 hours","duration":"3 days","route":"Oral"}],
+"followup":[{"followup_type":"APPOINTMENT","details":"Review if fever persists","timeframe":"5 days"}],
+"followup_investigations":[{"investigation_name":"Complete blood count","timeframe":"If fever lasts beyond 5 days","reason":"Rule out bacterial infection"}],
+"remarks":[{"remark_text":"Antibiotics not indicated","context":"Treatment plan"}],
+"allergy_details":[{"allergen":"Penicillin","reaction":"Rash","severity":"Moderate"}],
+"imaging_radiology_reports":[{"scan_type":"Chest X-ray","body_part":"Chest","findings":"Clear lung fields","impression":"Normal study"}],
+"vital_signs":[{"vital_sign":"Body Temperature","value":38.0,"unit":"°C","interpretation":"Elevated"}],
+"co_morbidities":[{"co_morbidity_name":"Hypertension","co_morbidity_description":"On treatment","icd_code":"I10","status":"Controlled"}],
+"current_medications":[{"medication_name":"Metformin","dosage":"500 mg","frequency":"Twice daily"}],
+"clinical_scores":[{"score_name":"CURB-65","value":0,"unit":"points","interpretation":"Low risk"}],
+"other_relevant_clinical_details":[{"detail_type":"Negative Symptoms","detail_text":"Denies chest pain and breathlessness"}]
+},"organization_id":4,"file_info":{"filename":"consultation.mp3","content_type":"audio/mpeg"}}
