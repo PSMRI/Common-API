@@ -70,6 +70,10 @@ public class ConsentNoticeClient {
 
 	static final String RIGHTS_ONE_PATH = RIGHTS_PATH + "/{referenceNo}";
 
+	static final String AUDIT_INTEGRITY_PATH = "/consent/v1/admin/audit-log/integrity";
+
+	static final String DPO_EXPORT_PATH = "/consent/v1/admin/principals/{benRegId}/export";
+
 	private static final String STALE_VERSION = "STALE_VERSION";
 
 	private final RestTemplate restTemplate;
@@ -143,6 +147,16 @@ public class ConsentNoticeClient {
 	public JsonElement rightsDecide(String referenceNo, String body, String idempotencyKey, String authorization)
 			throws IEMRException {
 		return call(HttpMethod.POST, RIGHTS_ONE_PATH + "/decision", body, idempotencyKey, authorization, referenceNo);
+	}
+
+	/** A15 (feature 023): the audit-log integrity check. */
+	public JsonElement auditIntegrity(String authorization) throws IEMRException {
+		return call(HttpMethod.GET, AUDIT_INTEGRITY_PATH, null, null, authorization);
+	}
+
+	/** A16 (feature 023): one patient's records for the DPO. */
+	public JsonElement dpoExport(Long benRegId, String authorization) throws IEMRException {
+		return call(HttpMethod.GET, DPO_EXPORT_PATH, null, null, authorization, benRegId);
 	}
 
 	/** A14: the anonymisation or deletion was done. */
