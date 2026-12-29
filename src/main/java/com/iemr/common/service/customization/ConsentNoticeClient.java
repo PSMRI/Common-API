@@ -78,6 +78,9 @@ public class ConsentNoticeClient {
 
 	private final RestTemplate restTemplate;
 
+	/** For the audit tools, which can take much longer than the other calls. */
+	private final RestTemplate auditRestTemplate;
+
 	private final String baseUrl;
 
 	private final String serviceKey;
@@ -85,12 +88,15 @@ public class ConsentNoticeClient {
 	@Autowired
 	public ConsentNoticeClient(@Value("${consent-api-url:}") String baseUrl,
 			@Value("${consent-api.service-key:}") String serviceKey,
-			@Value("${consent-api.timeout-ms:5000}") int timeoutMs) {
-		this(buildRestTemplate(timeoutMs), baseUrl, serviceKey);
+			@Value("${consent-api.timeout-ms:5000}") int timeoutMs,
+			@Value("${consent-api.audit-timeout-ms:55000}") int auditTimeoutMs) {
+		this(buildRestTemplate(timeoutMs), buildRestTemplate(auditTimeoutMs), baseUrl, serviceKey);
 	}
 
-	ConsentNoticeClient(RestTemplate restTemplate, String baseUrl, String serviceKey) {
+	ConsentNoticeClient(RestTemplate restTemplate, RestTemplate auditRestTemplate, String baseUrl,
+			String serviceKey) {
 		this.restTemplate = restTemplate;
+		this.auditRestTemplate = auditRestTemplate;
 		String trimmed = baseUrl == null ? "" : baseUrl.trim();
 		this.baseUrl = trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
 		this.serviceKey = serviceKey == null ? "" : serviceKey;
@@ -151,12 +157,12 @@ public class ConsentNoticeClient {
 
 	/** A15 (feature 023): the audit-log integrity check. */
 	public JsonElement auditIntegrity(String authorization) throws IEMRException {
-		return call(HttpMethod.GET, AUDIT_INTEGRITY_PATH, null, null, authorization);
+		return call(auditRestTemplate, HttpMethod.GET, AUDIT_INTEGRITY_PATH, null, null, authorization);
 	}
 
 	/** A16 (feature 023): one patient's records for the DPO. */
 	public JsonElement dpoExport(Long benRegId, String authorization) throws IEMRException {
-		return call(HttpMethod.GET, DPO_EXPORT_PATH, null, null, authorization, benRegId);
+		return call(auditRestTemplate, HttpMethod.GET, DPO_EXPORT_PATH, null, null, authorization, benRegId);
 	}
 
 	/** A14: the anonymisation or deletion was done. */
@@ -166,14 +172,19 @@ public class ConsentNoticeClient {
 				referenceNo);
 	}
 
+	private JsonElement call(HttpMethod method, String path, String body, String idempotencyKey,
+			String authorization, Object... variables) throws IEMRException {
+		return call(restTemplate, method, path, body, idempotencyKey, authorization, variables);
+	}
+
 	/**
 	 * @return Consent-API's {@code data}
 	 * @throws ConsentConfigConflictException     on 409 STALE_VERSION
 	 * @throws IEMRException                      on any other refusal, with Consent-API's message
 	 * @throws ConsentServiceUnavailableException when Consent-API is not configured, unreachable or failing
 	 */
-	private JsonElement call(HttpMethod method, String path, String body, String idempotencyKey,
-			String authorization, Object... variables) throws IEMRException {
+	private JsonElement call(RestTemplate template, HttpMethod method, String path, String body,
+			String idempotencyKey, String authorization, Object... variables) throws IEMRException {
 		if (baseUrl.isEmpty() || serviceKey.isBlank()) {
 			throw new ConsentServiceUnavailableException();
 		}
@@ -184,7 +195,7 @@ public class ConsentNoticeClient {
 			headers.set("Idempotency-Key", idempotencyKey);
 		}
 		try {
-			ResponseEntity<String> response = restTemplate.exchange(baseUrl + path, method,
+			ResponseEntity<String> response = template.exchange(baseUrl + path, method,
 					new HttpEntity<>(body, headers), String.class, variables);
 			JsonObject answer = parse(response.getBody());
 			return answer == null ? null : answer.get("data");

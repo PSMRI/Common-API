@@ -43,7 +43,7 @@ import com.google.gson.JsonParser;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** The consent audit tools are forwarded only for users with a DPO role under the service provider. */
+/** The consent audit tools are forwarded only for users with one of the configured roles under the service provider. */
 class ConsentDpoServiceImplTest {
 
 	private static final String AUTH = "Bearer token";

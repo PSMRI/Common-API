@@ -81,9 +81,9 @@ class ConsentDpoControllerTest {
 	@Test
 	void refusalsComeBackAsErrors() throws Exception {
 		when(service.export(anyString(), any(), anyString()))
-				.thenThrow(new IEMRException("Only the Data Protection Officer can use the consent audit tools"));
+				.thenThrow(new IEMRException("You do not have access to the consent audit tools"));
 
 		mvc.perform(postJson("/export")).andExpect(status().isOk())
-				.andExpect(content().string(Matchers.containsString("Data Protection Officer")));
+				.andExpect(content().string(Matchers.containsString("do not have access")));
 	}
 }
