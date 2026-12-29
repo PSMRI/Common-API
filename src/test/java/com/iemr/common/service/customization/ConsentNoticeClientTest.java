@@ -96,6 +96,18 @@ class ConsentNoticeClientTest {
 	}
 
 	@Test
+	void dpoCallsForwardToTheAuditTools() throws Exception {
+		answer(ConsentNoticeClient.AUDIT_INTEGRITY_PATH, HttpMethod.GET, "{\"data\":{\"intact\":true}}");
+		answer(ConsentNoticeClient.DPO_EXPORT_PATH, HttpMethod.GET, "{\"data\":{\"beneficiaryRegId\":1001}}");
+
+		assertThat(client.auditIntegrity(AUTH).toString()).isEqualTo("{\"intact\":true}");
+		assertThat(client.dpoExport(1001L, AUTH).toString()).contains("1001");
+
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.DPO_EXPORT_PATH), eq(HttpMethod.GET),
+				any(HttpEntity.class), eq(String.class), eq(1001L));
+	}
+
+	@Test
 	void rightsCallsForwardToTheReviewQueue() throws Exception {
 		answer(ConsentNoticeClient.RIGHTS_LIST_PATH, HttpMethod.GET, "{\"data\":{\"total\":0}}");
 		answer(ConsentNoticeClient.RIGHTS_ONE_PATH, HttpMethod.GET, "{\"data\":{\"referenceNo\":\"RR1\"}}");

@@ -21,6 +21,9 @@
  */
 package com.iemr.common.service.customization;
 
+import java.util.Collection;
+import java.util.Locale;
+
 import org.springframework.stereotype.Component;
 
 import com.iemr.common.data.customization.ProjectCustomization;
@@ -56,6 +59,22 @@ public class ConsentProjectAccess {
 		}
 		Long mappings = userRoleMappingRepository.countActiveMappingsForProvider(userId.longValue(),
 				serviceProviderId.shortValue());
+		if (mappings == null || mappings == 0) {
+			throw new IEMRException(NOT_FOUND);
+		}
+	}
+
+	/**
+	 * The caller must have an active mapping under the service provider in one of the given roles (feature 023, the
+	 * DPO). Role names are compared without case.
+	 */
+	public void requireProviderRole(Integer userId, Integer serviceProviderId, Collection<String> roleNames)
+			throws IEMRException {
+		if (userId == null || outOfRange(serviceProviderId) || roleNames.isEmpty()) {
+			throw new IEMRException(NOT_FOUND);
+		}
+		Long mappings = userRoleMappingRepository.countActiveRoleMappingsForProvider(userId.longValue(),
+				serviceProviderId.shortValue(), roleNames.stream().map(name -> name.toLowerCase(Locale.ROOT)).toList());
 		if (mappings == null || mappings == 0) {
 			throw new IEMRException(NOT_FOUND);
 		}
