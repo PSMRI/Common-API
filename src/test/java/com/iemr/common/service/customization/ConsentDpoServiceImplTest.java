@@ -58,7 +58,7 @@ class ConsentDpoServiceImplTest {
 	void setUp() {
 		client = mock(ConsentNoticeClient.class);
 		access = mock(ConsentProjectAccess.class);
-		service = new ConsentDpoServiceImpl(client, access, " DPO , Grievance Officer ,,");
+		service = new ConsentDpoServiceImpl(client, access, " DPO , ProviderAdmin ,,", " DPO ,");
 	}
 
 	@Test
@@ -68,7 +68,8 @@ class ConsentDpoServiceImplTest {
 
 		assertThat(service.integrity("{\"serviceProviderId\":1}", 501, AUTH)).isEqualTo("{\"intact\":true}");
 		assertThat(service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001}", 501, AUTH)).isNull();
-		verify(access, org.mockito.Mockito.times(2)).requireProviderRole(501, 1, List.of("DPO", "Grievance Officer"));
+		verify(access).requireProviderRole(501, 1, List.of("DPO", "ProviderAdmin"));
+		verify(access).requireProviderRole(501, 1, List.of("DPO"));
 	}
 
 	@Test
@@ -78,6 +79,16 @@ class ConsentDpoServiceImplTest {
 		assertThatThrownBy(() -> service.integrity("{\"serviceProviderId\":1}", 501, AUTH))
 				.hasMessage(ConsentDpoServiceImpl.NOT_ALLOWED);
 		verifyNoInteractions(client);
+	}
+
+	@Test
+	void aProviderAdminChecksTheLogButCannotExport() throws Exception {
+		doThrow(new IEMRException("project not found")).when(access).requireProviderRole(501, 1, List.of("DPO"));
+
+		service.integrity("{\"serviceProviderId\":1}", 501, AUTH);
+		assertThatThrownBy(() -> service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001}", 501, AUTH))
+				.hasMessage(ConsentDpoServiceImpl.EXPORT_NOT_ALLOWED);
+		verify(client, org.mockito.Mockito.never()).dpoExport(anyLong(), any());
 	}
 
 	@Test
