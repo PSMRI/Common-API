@@ -37,38 +37,47 @@ import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Feature 023. Only a user with one of the DPO roles ({@code consent.dpo.role-names}, comma-separated, default
- * {@code DPO}) under the service provider may check the audit log or export a patient's records. Nothing from the
- * export is logged.
+ * Feature 023. Under the service provider, only a user with one of the {@code consent.dpo.role-names} may check the
+ * audit log, and only a user with one of the {@code consent.dpo.export-role-names} may export a patient's records
+ * (both comma-separated, default {@code DPO}). Nothing from the export is logged.
  */
 @Service
 public class ConsentDpoServiceImpl implements ConsentDpoService {
 
 	static final String NOT_ALLOWED = "You do not have access to the consent audit tools";
 
+	static final String EXPORT_NOT_ALLOWED = "You do not have access to export consent records";
+
 	private final ConsentNoticeClient client;
 
 	private final ConsentProjectAccess access;
 
-	private final List<String> roleNames;
+	private final List<String> checkRoles;
+
+	private final List<String> exportRoles;
 
 	public ConsentDpoServiceImpl(ConsentNoticeClient client, ConsentProjectAccess access,
-			@Value("${consent.dpo.role-names:DPO}") String roleNames) {
+			@Value("${consent.dpo.role-names:DPO}") String checkRoles,
+			@Value("${consent.dpo.export-role-names:DPO}") String exportRoles) {
 		this.client = client;
 		this.access = access;
-		this.roleNames = Arrays.stream(roleNames.split(",")).map(String::trim).filter(name -> !name.isEmpty())
-				.toList();
+		this.checkRoles = names(checkRoles);
+		this.exportRoles = names(exportRoles);
+	}
+
+	private static List<String> names(String list) {
+		return Arrays.stream(list.split(",")).map(String::trim).filter(name -> !name.isEmpty()).toList();
 	}
 
 	@Override
 	public String integrity(String request, Integer userId, String authorization) throws IEMRException {
-		dpo(request, userId);
+		allowed(request, userId, checkRoles, NOT_ALLOWED);
 		return forward(() -> client.auditIntegrity(authorization));
 	}
 
 	@Override
 	public String export(String request, Integer userId, String authorization) throws IEMRException {
-		JsonObject body = dpo(request, userId);
+		JsonObject body = allowed(request, userId, exportRoles, EXPORT_NOT_ALLOWED);
 		Long benRegId = number(body, "beneficiaryRegId");
 		if (benRegId == null || benRegId <= 0) {
 			throw new IEMRException("beneficiaryRegId is required");
@@ -76,17 +85,18 @@ public class ConsentDpoServiceImpl implements ConsentDpoService {
 		return forward(() -> client.dpoExport(benRegId, authorization));
 	}
 
-	/** The body, once the caller is checked to hold a DPO role under its service provider. */
-	private JsonObject dpo(String request, Integer userId) throws IEMRException {
+	/** The body, once the caller is checked to hold one of the roles under its service provider. */
+	private JsonObject allowed(String request, Integer userId, List<String> roles, String refusal)
+			throws IEMRException {
 		JsonObject body = parse(request);
 		Long serviceProviderId = number(body, "serviceProviderId");
 		if (serviceProviderId == null) {
 			throw new IEMRException("serviceProviderId is required");
 		}
 		try {
-			access.requireProviderRole(userId, serviceProviderId.intValue(), roleNames);
+			access.requireProviderRole(userId, serviceProviderId.intValue(), roles);
 		} catch (IEMRException e) {
-			throw new IEMRException(NOT_ALLOWED);
+			throw new IEMRException(refusal);
 		}
 		return body;
 	}
