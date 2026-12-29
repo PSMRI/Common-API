@@ -6,11 +6,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.iemr.common.data.institute.Institute;
 import com.iemr.common.data.location.DistrictBlock;
@@ -590,6 +594,73 @@ class SMSServiceImplPrepareSMSTest {
 		@DisplayName("an empty request list produces an empty result")
 		void emptyRequestList() throws Exception {
 			assertThat(service.sendSMS(new ArrayList<>(), AUTH_TOKEN)).isEqualTo("[]");
+		}
+	}
+
+	@Nested
+	@DisplayName("consent SMS")
+	class ConsentSms {
+
+		private static final String BODY = "View details: $$ConsentURL$$ . Email: $$GrievanceEmail$$. -PSMRI";
+
+		@BeforeEach
+		void setUp() {
+			ReflectionTestUtils.setField(service, "consentSmsTemplateName", "Consent Message");
+			ReflectionTestUtils.setField(service, "consentPortalUrl", "https://amrit.example/consent");
+			SMSTemplate template = template("Consent Message", BODY);
+			withTemplate(template, parameter("ConsentURL", "Consent", null, "ConsentURL"),
+					parameter("GrievanceEmail", "Consent", null, "GrievanceEmail"));
+			when(smsTemplateRepository
+					.findFirstBySmsTemplateNameAndProviderServiceMapIDAndDeletedFalseOrderBySmsTemplateIDDesc(
+							"Consent Message", 5)).thenReturn(Optional.of(template));
+		}
+
+		private SMSRequest consentRequest() {
+			SMSRequest request = request();
+			request.setSmsTemplateID(null);
+			request.setProviderServiceMapID(5);
+			request.setConsentID("26122212345");
+			request.setGrievanceEmail("help@example.org");
+			request.setAlternateNo("9876543210");
+			return request;
+		}
+
+		@Test
+		@DisplayName("uses the project's template, fills the link and email, and keeps the template ID for the DLT ID")
+		void fillsTheProjectTemplate() throws Exception {
+			SMSNotification saved = capture(consentRequest());
+
+			assertThat(saved.getSms()).isEqualTo(
+					"View details: https://amrit.example/consent/?26122212345 . Email: help@example.org. -PSMRI");
+			assertThat(saved.getSmsTemplateID()).isEqualTo(TEMPLATE_ID);
+			assertThat(saved.getPhoneNo()).isEqualTo("9876543210");
+			assertThat(saved.getSmsStatus()).isEqualTo(SMSNotification.NOT_SENT);
+		}
+
+		@Test
+		@DisplayName("a project without the template is refused and nothing is queued")
+		void noTemplateForTheProject() {
+			SMSRequest request = consentRequest();
+			request.setProviderServiceMapID(6);
+
+			assertRefused(request, "No 'Consent Message' SMS template for providerServiceMapID 6");
+		}
+
+		@Test
+		@DisplayName("a missing grievance email or portal URL is refused and nothing is queued")
+		void missingValues() {
+			SMSRequest request = consentRequest();
+			request.setGrievanceEmail(" ");
+			assertRefused(request, "GrievanceEmail");
+
+			ReflectionTestUtils.setField(service, "consentPortalUrl", "");
+			assertRefused(consentRequest(), "ConsentURL");
+		}
+
+		private void assertRefused(SMSRequest request, String message) {
+			assertThatExceptionOfType(Exception.class)
+					.isThrownBy(() -> service.sendSMS(List.of(request), AUTH_TOKEN)).withMessageContaining(message);
+			verify(smsNotificationRepository, never()).save(any(SMSNotification.class));
 		}
 	}
 

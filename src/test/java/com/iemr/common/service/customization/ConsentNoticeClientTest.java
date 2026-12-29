@@ -62,7 +62,7 @@ class ConsentNoticeClientTest {
 	@BeforeEach
 	void setUp() {
 		restTemplate = mock(RestTemplate.class);
-		client = new ConsentNoticeClient(restTemplate, BASE + "/", KEY);
+		client = new ConsentNoticeClient(restTemplate, restTemplate, BASE + "/", KEY);
 	}
 
 	private void answer(String url, HttpMethod method, String body) {
@@ -251,15 +251,15 @@ class ConsentNoticeClientTest {
 
 	@Test
 	void withoutUrlOrKeyNothingIsCalled() {
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, " ", KEY).list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, " ", KEY).list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, null, KEY).list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, null, KEY).list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, BASE, " ").list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, BASE, " ").list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, BASE, null).list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, BASE, null).list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
 		verifyNoInteractions(restTemplate);
-		assertThat(new ConsentNoticeClient(BASE, KEY, 1000)).isNotNull();
+		assertThat(new ConsentNoticeClient(BASE, KEY, 1000, 2000)).isNotNull();
 	}
 }

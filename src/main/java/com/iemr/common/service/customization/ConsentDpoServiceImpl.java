@@ -44,7 +44,7 @@ import com.iemr.common.utils.exception.IEMRException;
 @Service
 public class ConsentDpoServiceImpl implements ConsentDpoService {
 
-	static final String NOT_ALLOWED = "Only the Data Protection Officer can use the consent audit tools";
+	static final String NOT_ALLOWED = "You do not have access to the consent audit tools";
 
 	private final ConsentNoticeClient client;
 

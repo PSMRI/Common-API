@@ -119,6 +119,15 @@ public class SMSServiceImpl implements SMSService {
 
 	@Value("${TMprescriptionTemplate}")
 	private String prescription;
+
+	/** Name of the consent SMS template, one per project (m_smstemplate). */
+	@Value("${consent-sms-template-name:Consent Message}")
+	private String consentSmsTemplateName;
+
+	/** Consent portal (Consent-UI) of this server; the SMS link is {@code <url>?<consentID>}. */
+	@Value("${consent-portal-url:}")
+	private String consentPortalUrl;
+
 	@Autowired
 	SMSMapper smsMapper;
 
@@ -331,6 +340,9 @@ public class SMSServiceImpl implements SMSService {
 		for (SMSRequest request : requests) {
 			SMSNotification sms;
 			
+			if (request.getConsentID() != null && request.getSmsTemplateID() == null) {
+				request.setSmsTemplateID(getConsentTemplateID(request.getProviderServiceMapID()));
+			}
 			smsTemplate = smsTemplateRepository.findBySmsTemplateID(request.getSmsTemplateID());
 			
 			if (null != smsTemplate && smsTemplate.getSmsTemplateName().equalsIgnoreCase(prescription)) {
@@ -763,6 +775,9 @@ public class SMSServiceImpl implements SMSService {
 					case "MMUPrescription":
 						variableValue = getMMUPrescriptionData(className, methodName, request, beneficiary);
 						break;
+					case "Consent":
+						variableValue = getConsentData(methodName, request);
+						break;
 					default:
 						break;
 				}
@@ -804,6 +819,41 @@ public class SMSServiceImpl implements SMSService {
 		sms = smsNotification.save(sms);
 	
 		return sms;
+	}
+
+	/** The project's consent SMS template; without one the SMS could never be sent (no DLT template ID). */
+	private Integer getConsentTemplateID(Integer providerServiceMapID) throws Exception {
+		return smsTemplateRepository
+				.findFirstBySmsTemplateNameAndProviderServiceMapIDAndDeletedFalseOrderBySmsTemplateIDDesc(
+						consentSmsTemplateName, providerServiceMapID)
+				.map(SMSTemplate::getSmsTemplateID)
+				.orElseThrow(() -> new Exception("No '" + consentSmsTemplateName
+						+ "' SMS template for providerServiceMapID " + providerServiceMapID));
+	}
+
+	/** Values of the "Consent" SMS parameters. A missing value is an error: the SMS would not match its DLT template. */
+	private String getConsentData(String methodName, SMSRequest request) throws Exception {
+		String variableValue = null;
+		switch (methodName.toLowerCase()) {
+		case "consentid":
+			variableValue = request.getConsentID();
+			break;
+		case "consenturl":
+			if (consentPortalUrl != null && !consentPortalUrl.isBlank() && request.getConsentID() != null) {
+				String portal = consentPortalUrl.trim();
+				variableValue = (portal.endsWith("/") ? portal : portal + "/") + "?" + request.getConsentID();
+			}
+			break;
+		case "grievanceemail":
+			variableValue = request.getGrievanceEmail();
+			break;
+		default:
+			break;
+		}
+		if (variableValue == null || variableValue.isBlank()) {
+			throw new Exception("No value for the consent SMS parameter " + methodName);
+		}
+		return variableValue.trim();
 	}
 
 	private String getFeedbackData(String className, String methodName, SMSRequest request, String authToken)

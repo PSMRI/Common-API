@@ -62,4 +62,8 @@ public abstract interface SMSTemplateRepository extends CrudRepository<SMSTempla
 
 	SMSTemplate findBySmsTemplateID(Integer smsTemplateID);
 
+	/** The project's live template of this name; the newest when there are several. */
+	Optional<SMSTemplate> findFirstBySmsTemplateNameAndProviderServiceMapIDAndDeletedFalseOrderBySmsTemplateIDDesc(
+			String smsTemplateName, Integer providerServiceMapID);
+
 }
