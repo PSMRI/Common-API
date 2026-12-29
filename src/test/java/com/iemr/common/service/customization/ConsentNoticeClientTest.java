@@ -101,10 +101,10 @@ class ConsentNoticeClientTest {
 		answer(ConsentNoticeClient.DPO_EXPORT_PATH, HttpMethod.GET, "{\"data\":{\"beneficiaryRegId\":1001}}");
 
 		assertThat(client.auditIntegrity(AUTH).toString()).isEqualTo("{\"intact\":true}");
-		assertThat(client.dpoExport(1001L, AUTH).toString()).contains("1001");
+		assertThat(client.dpoExport(1001L, "AUDIT", AUTH).toString()).contains("1001");
 
 		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.DPO_EXPORT_PATH), eq(HttpMethod.GET),
-				any(HttpEntity.class), eq(String.class), eq(1001L));
+				any(HttpEntity.class), eq(String.class), eq(1001L), eq("AUDIT"));
 	}
 
 	@Test

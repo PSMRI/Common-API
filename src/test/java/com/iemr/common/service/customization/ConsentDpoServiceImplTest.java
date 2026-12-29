@@ -64,10 +64,10 @@ class ConsentDpoServiceImplTest {
 	@Test
 	void theDpoGetsTheIntegrityReportAndTheExport() throws Exception {
 		when(client.auditIntegrity(AUTH)).thenReturn(JsonParser.parseString("{\"intact\":true}"));
-		when(client.dpoExport(1001L, AUTH)).thenReturn(null);
+		when(client.dpoExport(1001L, "AUDIT", AUTH)).thenReturn(null);
 
 		assertThat(service.integrity("{\"serviceProviderId\":1}", 501, AUTH)).isEqualTo("{\"intact\":true}");
-		assertThat(service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001}", 501, AUTH)).isNull();
+		assertThat(service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001,\"reason\":\"AUDIT\"}", 501, AUTH)).isNull();
 		verify(access).requireProviderRole(501, 1, List.of("DPO", "ProviderAdmin"));
 		verify(access).requireProviderRole(501, 1, List.of("DPO"));
 	}
@@ -86,9 +86,9 @@ class ConsentDpoServiceImplTest {
 		doThrow(new IEMRException("project not found")).when(access).requireProviderRole(501, 1, List.of("DPO"));
 
 		service.integrity("{\"serviceProviderId\":1}", 501, AUTH);
-		assertThatThrownBy(() -> service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001}", 501, AUTH))
+		assertThatThrownBy(() -> service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001,\"reason\":\"AUDIT\"}", 501, AUTH))
 				.hasMessage(ConsentDpoServiceImpl.EXPORT_NOT_ALLOWED);
-		verify(client, org.mockito.Mockito.never()).dpoExport(anyLong(), any());
+		verify(client, org.mockito.Mockito.never()).dpoExport(anyLong(), any(), any());
 	}
 
 	@Test
@@ -105,7 +105,12 @@ class ConsentDpoServiceImplTest {
 				.hasMessage("beneficiaryRegId is required");
 		assertThatThrownBy(() -> service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":0}", 501, AUTH))
 				.hasMessage("beneficiaryRegId is required");
-		verify(client, org.mockito.Mockito.never()).dpoExport(anyLong(), any());
+		for (String reason : List.of("", ",\"reason\":null", ",\"reason\":\" \"", ",\"reason\":[]")) {
+			assertThatThrownBy(
+					() -> service.export("{\"serviceProviderId\":1,\"beneficiaryRegId\":1001" + reason + "}", 501, AUTH))
+					.hasMessage("Select a reason for the export");
+		}
+		verify(client, org.mockito.Mockito.never()).dpoExport(anyLong(), any(), any());
 	}
 
 	@Test

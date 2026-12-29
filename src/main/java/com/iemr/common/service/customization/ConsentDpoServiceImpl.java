@@ -82,7 +82,11 @@ public class ConsentDpoServiceImpl implements ConsentDpoService {
 		if (benRegId == null || benRegId <= 0) {
 			throw new IEMRException("beneficiaryRegId is required");
 		}
-		return forward(() -> client.dpoExport(benRegId, authorization));
+		String reason = text(body, "reason");
+		if (reason == null) {
+			throw new IEMRException("Select a reason for the export");
+		}
+		return forward(() -> client.dpoExport(benRegId, reason, authorization));
 	}
 
 	/** The body, once the caller is checked to hold one of the roles under its service provider. */
@@ -132,6 +136,15 @@ public class ConsentDpoServiceImpl implements ConsentDpoService {
 		} catch (RuntimeException e) {
 			throw new IEMRException(field + " must be a number");
 		}
+	}
+
+	/** The field's text, or null when it is missing or blank. */
+	private static String text(JsonObject body, String field) {
+		JsonElement value = body.get(field);
+		if (value == null || !value.isJsonPrimitive() || value.getAsString().isBlank()) {
+			return null;
+		}
+		return value.getAsString().trim();
 	}
 
 	/** A Consent-API call. */

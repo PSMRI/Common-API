@@ -72,7 +72,7 @@ public class ConsentNoticeClient {
 
 	static final String AUDIT_INTEGRITY_PATH = "/consent/v1/admin/audit-log/integrity";
 
-	static final String DPO_EXPORT_PATH = "/consent/v1/admin/principals/{benRegId}/export";
+	static final String DPO_EXPORT_PATH = "/consent/v1/admin/principals/{benRegId}/export?reason={reason}";
 
 	private static final String STALE_VERSION = "STALE_VERSION";
 
@@ -160,9 +160,10 @@ public class ConsentNoticeClient {
 		return call(auditRestTemplate, HttpMethod.GET, AUDIT_INTEGRITY_PATH, null, null, authorization);
 	}
 
-	/** A16 (feature 023): one patient's records for the DPO. */
-	public JsonElement dpoExport(Long benRegId, String authorization) throws IEMRException {
-		return call(auditRestTemplate, HttpMethod.GET, DPO_EXPORT_PATH, null, null, authorization, benRegId);
+	/** A16 (feature 023): one patient's records for the DPO; Consent-API checks and audits the reason. */
+	public JsonElement dpoExport(Long benRegId, String reason, String authorization) throws IEMRException {
+		return call(auditRestTemplate, HttpMethod.GET, DPO_EXPORT_PATH, null, null, authorization, benRegId,
+				reason);
 	}
 
 	/** A14: the anonymisation or deletion was done. */
