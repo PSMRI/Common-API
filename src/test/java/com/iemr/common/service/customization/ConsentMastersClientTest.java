@@ -222,7 +222,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: the purpose master replaces the notices' purposes, so P-TELE can be chosen")
+	@DisplayName("the purpose master replaces the notices' purposes, so P-TELE can be chosen")
 	void purposeMasterIsUsed() {
 		noticesWithRegistrationOnly();
 		master("{\"data\":[{\"purposeCode\":\"P-REG\",\"name\":\"Registration\",\"isMandatory\":true},"
@@ -241,7 +241,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: an older Consent-API without the purpose master (404) keeps the notices' purposes")
+	@DisplayName("an older Consent-API without the purpose master (404) keeps the notices' purposes")
 	void noPurposeMasterFallsBackToNotices() {
 		noticesWithRegistrationOnly();
 		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
@@ -251,7 +251,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: a purpose master answer that is not a list keeps the notices' purposes")
+	@DisplayName("a purpose master answer that is not a list keeps the notices' purposes")
 	void purposeMasterOfTheWrongShapeIsIgnored() {
 		noticesWithRegistrationOnly();
 		master("{\"data\":{}}");
@@ -260,7 +260,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: a failing purpose master means the service is unavailable")
+	@DisplayName("a failing purpose master means the service is unavailable")
 	void failingPurposeMasterIsUnavailable() {
 		noticesWithRegistrationOnly();
 		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
@@ -275,7 +275,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("018: the language master (API 23) lists every language; hasNotice says where a notice is published")
+	@DisplayName("the language master lists every language; hasNotice says where a notice is published")
 	void languageMasterIsUsed() {
 		noticesWithRegistrationOnly();
 		languageMaster("{\"data\":[{\"languageCode\":\"en\",\"languageName\":\"English\",\"nativeName\":\"English\","
@@ -296,7 +296,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("018: an older Consent-API without the language master (404) keeps the published languages")
+	@DisplayName("an older Consent-API without the language master (404) keeps the published languages")
 	void noLanguageMasterFallsBackToPublished() {
 		noticesWithRegistrationOnly();
 		when(restTemplate.exchange(eq(LANGUAGE_MASTER), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
@@ -310,7 +310,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("018: a language master answer that is not a list keeps the published languages")
+	@DisplayName("a language master answer that is not a list keeps the published languages")
 	void languageMasterOfTheWrongShapeIsIgnored() {
 		noticesWithRegistrationOnly();
 		languageMaster("{\"data\":{}}");
@@ -319,7 +319,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("018: a failing language master means the service is unavailable")
+	@DisplayName("a failing language master means the service is unavailable")
 	void failingLanguageMasterIsUnavailable() {
 		noticesWithRegistrationOnly();
 		when(restTemplate.exchange(eq(LANGUAGE_MASTER), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))

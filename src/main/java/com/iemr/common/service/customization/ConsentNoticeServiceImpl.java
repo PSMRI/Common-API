@@ -34,9 +34,8 @@ import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Forwards the Admin "Consent message" tab to Consent-API (A6–A8, feature 006, research R1, R2, R11). Here only:
- * the request fields the front end sends and that the project belongs to the caller's service provider. The actor is never taken from the body ({@code savedBy},
- * {@code publishedBy} are dropped); Consent-API uses the logged-in user.
+ * Checks the request fields and project ownership, then forwards to Consent-API. The actor is never taken from the
+ * body; Consent-API uses the logged-in user.
  */
 @Service
 public class ConsentNoticeServiceImpl implements ConsentNoticeService {

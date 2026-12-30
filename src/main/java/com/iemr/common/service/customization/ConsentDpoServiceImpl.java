@@ -37,9 +37,8 @@ import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Feature 023. Under the service provider, only a user with one of the {@code consent.dpo.role-names} may check the
- * audit log, and only a user with one of the {@code consent.dpo.export-role-names} may export a patient's records
- * (both comma-separated, default {@code DPO}). Nothing from the export is logged.
+ * Checks the caller's role ({@code consent.dpo.role-names}, {@code consent.dpo.export-role-names}) and forwards to
+ * Consent-API. Nothing from the export is logged.
  */
 @Service
 public class ConsentDpoServiceImpl implements ConsentDpoService {

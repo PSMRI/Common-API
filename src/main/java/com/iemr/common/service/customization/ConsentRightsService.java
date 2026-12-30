@@ -22,21 +22,18 @@
 
 package com.iemr.common.service.customization;
 
-/**
- * Consent review queue for the admin / grievance officer (Consent-API feature 021, A11–A14): withdrawal reviews and
- * erasure requests. The caller must belong to the service provider; Consent-API records the decisions.
- */
+/** Consent review queue: withdrawal reviews and erasure requests. The caller must belong to the service provider. */
 public interface ConsentRightsService {
 
-	/** A11: {serviceProviderId, status?, type?, page?, size?}. */
+	/** The review queue. Body: {serviceProviderId, status?, type?, page?, size?}. */
 	String list(String request, Integer userId, String authorization) throws Exception;
 
-	/** A12: {serviceProviderId, referenceNo}. */
+	/** One request in full. Body: {serviceProviderId, referenceNo}. */
 	String get(String request, Integer userId, String authorization) throws Exception;
 
-	/** A13: {serviceProviderId, referenceNo, decision, legalReason?, note?}. */
+	/** Records the decision. Body: {serviceProviderId, referenceNo, decision, legalReason?, note?}. */
 	String decide(String request, Integer userId, String idempotencyKey, String authorization) throws Exception;
 
-	/** A14: {serviceProviderId, referenceNo, note}. */
+	/** Marks the anonymisation or deletion done. Body: {serviceProviderId, referenceNo, note}. */
 	String complete(String request, Integer userId, String idempotencyKey, String authorization) throws Exception;
 }

@@ -39,7 +39,7 @@ import com.iemr.common.data.customization.ProjectCustomization;
 import com.iemr.common.repo.customization.ProjectCustomizationRepo;
 import com.iemr.common.repository.users.UserRoleMappingRepository;
 
-/** Feature 006: project ownership (research R2). */
+/** Project ownership. */
 class ConsentProjectAccessTest {
 
 	private ProjectCustomizationRepo projects;

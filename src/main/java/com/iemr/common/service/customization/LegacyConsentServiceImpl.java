@@ -53,12 +53,9 @@ import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Forwards the Admin legacy consent upload to Consent-API (A9–A10, Consent-API feature 008, research R1, R2). Here
- * only: the request fields, that the caller belongs to the service provider (any user of the provider, as for A8),
- * and, for A9, the Identity-API lookup of each distinct 12-digit Beneficiary ID. Lookups run in parallel on worker
- * threads that carry the caller's request context, so the user's {@code Jwttoken} reaches Identity-API. An ID that
- * is not 12 digits or not found is sent as {@code beneficiaryRegId: null}; a failed lookup fails the whole check.
- * The uploader and importer are never taken from the body. No ID, row or name is logged.
+ * Checks the request and the caller's service provider, looks up Beneficiary IDs in Identity-API in parallel, and
+ * forwards to Consent-API. An ID not found is sent as null; a failed lookup fails the whole check. No ID, row or
+ * name is logged.
  */
 @Service
 public class LegacyConsentServiceImpl implements LegacyConsentService {

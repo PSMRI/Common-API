@@ -34,10 +34,7 @@ import com.google.gson.JsonParser;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/**
- * Forwards the consent review queue (A11–A14) to Consent-API with the service key, after checking the caller has an
- * active role under the service provider. Only the listed fields are forwarded; notes are never logged.
- */
+/** Forwards the review queue to Consent-API after checking the caller's role. Notes are never logged. */
 @Service
 public class ConsentRightsServiceImpl implements ConsentRightsService {
 

@@ -43,7 +43,7 @@ import com.iemr.common.service.customization.ConsentDpoService;
 import com.iemr.common.utils.JwtUtil;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** A15–A16 in the AMRIT response envelope. */
+/** DPO audit endpoints in the AMRIT response envelope. */
 class ConsentDpoControllerTest {
 
 	private static final String AUTH = "Bearer token";

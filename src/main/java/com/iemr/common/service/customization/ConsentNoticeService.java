@@ -22,9 +22,8 @@
 package com.iemr.common.service.customization;
 
 /**
- * Admin "Consent message" tab (A6–A8, feature 006). Every answer is the {@code data} JSON for the
- * {@code OutputResponse}; refusals are {@code IEMRException} (statusCode 5000) or {@code
- * ConsentConfigConflictException} (HTTP 409). The notices themselves are owned by Consent-API.
+ * Admin "Consent message" tab. Refusals are {@code IEMRException}, or {@code ConsentConfigConflictException}
+ * (HTTP 409) for a stale version.
  */
 public interface ConsentNoticeService {
 

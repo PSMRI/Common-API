@@ -182,7 +182,7 @@ class ConsentConfigControllerTest {
 		}
 
 		@Test
-		@DisplayName("C20 – a stale save is HTTP 409 with data.reason STALE_VERSION")
+		@DisplayName("a stale save is HTTP 409 with data.reason STALE_VERSION")
 		void saveConflict() throws Exception {
 			when(service.saveConfig(anyString(), any(), anyString(), any(), anyString()))
 					.thenThrow(new ConsentConfigConflictException());

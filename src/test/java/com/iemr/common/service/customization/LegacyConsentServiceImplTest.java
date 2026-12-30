@@ -56,7 +56,7 @@ import com.iemr.common.utils.UserAgentContext;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Consent-API feature 008: A9–A10 in Common-API: fields, membership, Identity-API lookups, forwarding. */
+/** Legacy upload: fields, membership, Identity-API lookups, forwarding. */
 class LegacyConsentServiceImplTest {
 
 	private static final int USER = 501;

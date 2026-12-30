@@ -48,7 +48,7 @@ import com.iemr.common.utils.exception.ConsentConfigConflictException;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Feature 006: Common-API's calls to Consent-API's admin notice endpoints (research R11). */
+/** Calls to Consent-API's admin notice endpoints. */
 class ConsentNoticeClientTest {
 
 	private static final String BASE = "http://consent.test";

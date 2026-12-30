@@ -44,7 +44,7 @@ import com.iemr.common.service.customization.ConsentRightsService;
 import com.iemr.common.utils.JwtUtil;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** A11–A14 in the AMRIT response envelope. */
+/** Review queue endpoints in the AMRIT response envelope. */
 class ConsentRightsControllerTest {
 
 	private static final String BASE = "/customization/consent/rights";

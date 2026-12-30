@@ -41,7 +41,7 @@ import com.iemr.common.utils.exception.ConsentConfigConflictException;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Feature 006: A6–A8 in Common-API: fields, ownership, forwarding (research R2, R11). */
+/** Consent messages: fields, ownership, forwarding. */
 class ConsentNoticeServiceImplTest {
 
 	private static final int USER = 501;

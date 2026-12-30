@@ -33,13 +33,8 @@ import com.iemr.common.data.customization.consent.ContextConfig;
 import com.iemr.common.data.customization.consent.ModeEntry;
 
 /**
- * Cleans a stored consent configuration before it is returned (feature 005, FR-005, research R5). Configurations
- * saved before the reviewed mode list may still allow VOICE_CLIP or carry the retired photo and voice settings;
- * they are removed in the response only. The stored row and its version are never changed here: the next save by
- * the administrator stores the cleaned form.
- *
- * <p>Feature 018: a stored empty (or missing) language list is returned as the mandatory languages (English and
- * Hindi), the same rule a save applies, instead of meaning every published language.
+ * Removes retired modes and settings from a stored configuration before it is returned; the stored row is not changed.
+ * An empty language list is returned as the mandatory languages.
  */
 @Component
 public class ConsentConfigCleaner {

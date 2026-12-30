@@ -38,10 +38,7 @@ import com.iemr.common.utils.response.OutputResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 
-/**
- * Consent review queue for Admin-UI (Consent-API feature 021, A11–A14): withdrawal reviews and erasure requests,
- * forwarded to Consent-API. Every body carries {@code serviceProviderId}; the caller must belong to it.
- */
+/** Consent review queue for Admin-UI (withdrawal reviews and erasure requests), forwarded to Consent-API. */
 @RequestMapping(value = "/customization/consent/rights")
 @RestController
 public class ConsentRightsController {
@@ -59,7 +56,7 @@ public class ConsentRightsController {
 		this.jwtUtil = jwtUtil;
 	}
 
-	@Operation(summary = "A11: the review queue (status OPEN, ACTION_PENDING, CLOSED; type WITHDRAWAL_REVIEW, ERASURE)")
+	@Operation(summary = "The review queue (status OPEN, ACTION_PENDING, CLOSED; type WITHDRAWAL_REVIEW, ERASURE)")
 	@RequestMapping(value = "/list", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String list(@RequestBody String request, @RequestHeader(value = "Authorization") String authorization,
@@ -67,7 +64,7 @@ public class ConsentRightsController {
 		return run("list", httpRequest, userId -> service.list(request, userId, authorization));
 	}
 
-	@Operation(summary = "A12: one request in full (name, remarks, notes)")
+	@Operation(summary = "One request in full (name, remarks, notes)")
 	@RequestMapping(value = "/get", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String get(@RequestBody String request, @RequestHeader(value = "Authorization") String authorization,
@@ -75,7 +72,7 @@ public class ConsentRightsController {
 		return run("get", httpRequest, userId -> service.get(request, userId, authorization));
 	}
 
-	@Operation(summary = "A13: decide KEEP (legalReason required), ANONYMISE or DELETE")
+	@Operation(summary = "Decide KEEP (legalReason required), ANONYMISE or DELETE")
 	@RequestMapping(value = "/decide", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String decide(@RequestBody String request, @RequestHeader(value = "Authorization") String authorization,
@@ -84,7 +81,7 @@ public class ConsentRightsController {
 		return run("decide", httpRequest, userId -> service.decide(request, userId, idempotencyKey, authorization));
 	}
 
-	@Operation(summary = "A14: the anonymisation or deletion was done")
+	@Operation(summary = "The anonymisation or deletion was done")
 	@RequestMapping(value = "/complete", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String complete(@RequestBody String request, @RequestHeader(value = "Authorization") String authorization,

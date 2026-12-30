@@ -23,12 +23,12 @@
 
 package com.iemr.common.service.customization;
 
-/** The DPO's consent audit tools (feature 023), forwarded to Consent-API A15–A16 after the DPO role is checked. */
+/** The DPO's consent audit tools, forwarded to Consent-API after the DPO role is checked. */
 public interface ConsentDpoService {
 
-	/** A15: {serviceProviderId}; checks every consent audit-log entry. */
+	/** Checks every consent audit-log entry. Body: {serviceProviderId}. */
 	String integrity(String request, Integer userId, String authorization) throws Exception;
 
-	/** A16: {serviceProviderId, beneficiaryRegId}; one patient's consent records for an audit or regulator. */
+	/** One patient's consent records. Body: {serviceProviderId, beneficiaryRegId, reason}. */
 	String export(String request, Integer userId, String authorization) throws Exception;
 }

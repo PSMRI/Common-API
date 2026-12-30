@@ -22,16 +22,13 @@
 
 package com.iemr.common.service.customization;
 
-/**
- * Admin legacy consent upload (A9–A10, Consent-API feature 008). Every answer is the {@code data} JSON for the
- * {@code OutputResponse}; refusals are {@code IEMRException} (statusCode 5000). The batches live in Consent-API.
- */
+/** Admin legacy consent upload. Refusals are {@code IEMRException}. */
 public interface LegacyConsentService {
 
-	/** A9: looks up the Beneficiary IDs in Identity-API; Consent-API then checks the rows and stores the batch. */
+	/** Looks up the Beneficiary IDs in Identity-API; Consent-API then checks the rows and stores the batch. */
 	String validate(String request, Integer userId, String idempotencyKey, String authorization) throws Exception;
 
-	/** A10: has Consent-API import the valid rows of a checked batch, once. */
+	/** Has Consent-API import the valid rows of a checked batch, once. */
 	String importBatch(String request, Integer userId, String idempotencyKey, String authorization)
 			throws Exception;
 }

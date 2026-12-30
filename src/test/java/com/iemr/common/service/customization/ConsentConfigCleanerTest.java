@@ -43,12 +43,12 @@ import com.iemr.common.data.customization.consent.ModeSettings;
 import com.iemr.common.data.customization.consent.OtpTarget;
 import com.iemr.common.data.customization.consent.ProjectConsentConfigRequest;
 
-/** Feature 005 (FR-005, research R5): stored configurations lose retired modes and settings on load. */
+/** Stored configurations lose retired modes and settings on load. */
 class ConsentConfigCleanerTest {
 
 	private static final Gson GSON = new Gson();
 
-	/** The "stored" example of data-model.md. */
+	/** A stored configuration with retired modes and settings. */
 	private static final String LEGACY = "{\"enabled\":true,\"mandatory\":true,\"modes\":["
 			+ "{\"mode\":\"VOICE_CLIP\",\"rank\":1,\"settings\":{\"voiceMinSeconds\":30}},"
 			+ "{\"mode\":\"READ_ALOUD\",\"rank\":2},"
@@ -73,7 +73,7 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
-	@DisplayName("018: a missing or empty language list is returned as English and Hindi")
+	@DisplayName("a missing or empty language list is returned as English and Hindi")
 	void emptyLanguagesBecomeMandatory() {
 		ContextConfig missing = validContext();
 		missing.setLanguages(null);
@@ -86,7 +86,7 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
-	@DisplayName("018: a chosen language list is kept as stored")
+	@DisplayName("a chosen language list is kept as stored")
 	void chosenLanguagesKept() {
 		ContextConfig config = validContext();
 		config.setLanguages(new ArrayList<>(List.of("ta", "en")));
@@ -107,7 +107,7 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
-	@DisplayName("the data-model example: VOICE_CLIP removed, ranks kept, photo setting dropped, default moved")
+	@DisplayName("VOICE_CLIP removed, ranks kept, photo setting dropped, default moved")
 	void dataModelExample() {
 		ContextConfig config = cleaner.clean(parse(LEGACY));
 
@@ -216,7 +216,7 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
-	@DisplayName("FR-007: a cleaned configuration passes the save rules unchanged")
+	@DisplayName("a cleaned configuration passes the save rules unchanged")
 	void cleanedConfigurationSavesBack() {
 		ContextConfig cleaned = cleaner.clean(parse(LEGACY));
 		cleaned.setPurposes(validContext().getPurposes());

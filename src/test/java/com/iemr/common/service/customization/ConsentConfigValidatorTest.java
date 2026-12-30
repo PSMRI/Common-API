@@ -76,7 +76,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("identity fields (FR-021)")
+	@DisplayName("identity fields")
 	class Identity {
 
 		@Test
@@ -123,7 +123,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("contexts (FR-010, FR-011)")
+	@DisplayName("contexts")
 	class Contexts {
 
 		@Test
@@ -172,7 +172,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("modes (FR-012, FR-013)")
+	@DisplayName("modes")
 	class Modes {
 
 		@Test
@@ -230,7 +230,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: VOICE_CLIP as an allowed mode is refused, naming the field")
+		@DisplayName("VOICE_CLIP as an allowed mode is refused, naming the field")
 		void voiceClipModeRefused() {
 			ContextConfig config = validContext();
 			config.getModes().add(mode(ConsentMode.VOICE_CLIP, 3));
@@ -238,7 +238,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: VOICE_CLIP in the revisit modes is refused with the revisit prefix")
+		@DisplayName("VOICE_CLIP in the revisit modes is refused with the revisit prefix")
 		void voiceClipRevisitRefused() {
 			ProjectConsentConfigRequest request = validRequest();
 			ContextConfig revisit = validContext();
@@ -248,7 +248,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: a VOICE_CLIP default mode is refused instead of 'must be one of the allowed modes'")
+		@DisplayName("a VOICE_CLIP default mode is refused instead of 'must be one of the allowed modes'")
 		void voiceClipDefaultRefused() {
 			ContextConfig config = validContext();
 			config.setDefaultMode(ConsentMode.VOICE_CLIP);
@@ -256,7 +256,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: VOICE_CLIP as mode and default gives both messages, the mode first")
+		@DisplayName("VOICE_CLIP as mode and default gives both messages, the mode first")
 		void voiceClipModeAndDefaultRefused() {
 			ContextConfig config = validContext();
 			config.getModes().add(mode(ConsentMode.VOICE_CLIP, 3));
@@ -266,7 +266,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: VOICE_CLIP as the only mode of an enabled context gives all three messages in order")
+		@DisplayName("VOICE_CLIP as the only mode of an enabled context gives all three messages in order")
 		void voiceClipOnlyModeRefused() {
 			ContextConfig config = validContext();
 			config.setModes(new ArrayList<>(List.of(mode(ConsentMode.VOICE_CLIP, 1))));
@@ -278,7 +278,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("mode settings (FR-017, FR-020)")
+	@DisplayName("mode settings")
 	class Settings {
 
 		private ModeSettings settingsAfterValidation(ConsentMode mode, ModeSettings given) throws IEMRException {
@@ -324,7 +324,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: photos and voiceMinSeconds sent in JSON are dropped, and the save is accepted")
+		@DisplayName("photos and voiceMinSeconds sent in JSON are dropped, and the save is accepted")
 		void retiredSettingsDropped() throws IEMRException {
 			ModeEntry entry = InputMapper.gson().fromJson(
 					"{\"mode\":\"SIGNATURE_PHOTO\",\"rank\":3,\"settings\":{\"photos\":\"BOTH\",\"voiceMinSeconds\":45}}",
@@ -341,7 +341,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("purposes (FR-014, FR-015)")
+	@DisplayName("purposes")
 	class Purposes {
 
 		@Test
@@ -422,7 +422,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("languages (FR-016)")
+	@DisplayName("languages")
 	class Languages {
 
 		@Test
@@ -444,7 +444,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("018: English and Hindi are added in front when missing; the others keep their order")
+		@DisplayName("English and Hindi are added in front when missing; the others keep their order")
 		void mandatoryAddedInFront() throws IEMRException {
 			ProjectConsentConfigRequest request = validRequest();
 			request.getRegistration().setLanguages(new ArrayList<>(List.of("as")));
@@ -459,7 +459,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("018: mandatory languages already chosen are moved first, nothing is repeated")
+		@DisplayName("mandatory languages already chosen are moved first, nothing is repeated")
 		void mandatoryMovedFirst() throws IEMRException {
 			ProjectConsentConfigRequest request = validRequest();
 			request.getRegistration().setLanguages(new ArrayList<>(List.of("as", "hi", "en")));
@@ -470,7 +470,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("018: an empty list is saved as the mandatory languages, English and Hindi")
+		@DisplayName("an empty list is saved as the mandatory languages, English and Hindi")
 		void emptyBecomesMandatory() throws IEMRException {
 			ProjectConsentConfigRequest request = validRequest();
 			request.getRegistration().setLanguages(new ArrayList<>());
@@ -481,7 +481,7 @@ class ConsentConfigValidatorTest {
 		}
 
 		@Test
-		@DisplayName("018: a master that marks no language mandatory falls back to English and Hindi")
+		@DisplayName("a master that marks no language mandatory falls back to English and Hindi")
 		void defaultMandatory() throws IEMRException {
 			ProjectConsentConfigRequest request = validRequest();
 			request.getRegistration().setLanguages(new ArrayList<>(List.of("ta")));
@@ -496,7 +496,7 @@ class ConsentConfigValidatorTest {
 	}
 
 	@Nested
-	@DisplayName("guardian rule (FR-018, FR-019)")
+	@DisplayName("guardian rule")
 	class Guardian {
 
 		@Test
@@ -526,7 +526,7 @@ class ConsentConfigValidatorTest {
 
 		@ParameterizedTest(name = "age {0} is refused")
 		@ValueSource(ints = { 16, 17, 19, 21 })
-		@DisplayName("an age threshold other than 18 is refused (proposal §3.1 rule 7)")
+		@DisplayName("an age threshold other than 18 is refused")
 		void otherAgesRefused(int age) {
 			ContextConfig config = validContext();
 			config.setGuardian(guardian(true, age));

@@ -39,3 +39,9 @@ src/main/environment/common_local.properties
 
 
 node_modules
+
+# Local AI tooling and spec documents
+.claude/
+.specify/
+/specs/
+CLAUDE.local.md

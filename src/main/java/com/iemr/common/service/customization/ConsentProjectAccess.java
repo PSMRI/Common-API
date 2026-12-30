@@ -32,10 +32,8 @@ import com.iemr.common.repository.users.UserRoleMappingRepository;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Who may manage a project's consent settings: the caller must belong to the project's service provider
- * (feature 006, research R2). Shared by the
- * consent configuration (A1–A5) and consent message (A6–A8) services. Unknown, deleted and other providers'
- * projects all answer "project not found".
+ * Who may manage a project's consent settings: the caller must belong to the project's service provider.
+ * Unknown, deleted and other providers' projects all answer "project not found".
  */
 @Component
 public class ConsentProjectAccess {
@@ -64,10 +62,7 @@ public class ConsentProjectAccess {
 		}
 	}
 
-	/**
-	 * The caller must have an active mapping under the service provider in one of the given roles (feature 023, the
-	 * DPO). Role names are compared without case.
-	 */
+	/** The caller must have an active mapping under the service provider in one of the given roles (case ignored). */
 	public void requireProviderRole(Integer userId, Integer serviceProviderId, Collection<String> roleNames)
 			throws IEMRException {
 		if (userId == null || outOfRange(serviceProviderId) || roleNames.isEmpty()) {

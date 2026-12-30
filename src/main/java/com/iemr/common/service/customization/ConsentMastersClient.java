@@ -50,16 +50,8 @@ import com.iemr.common.utils.RestTemplateUtil;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 
 /**
- * Reads the purposes and languages a project can choose from out of Consent-API. The purposes come from Consent-API's
- * purpose master ({@code GET /consent/v1/purposes}, Consent-API feature 013), so a purpose that no central notice
- * covers, such as the TM purpose {@code P-TELE}, can still be chosen. An older Consent-API without that endpoint
- * (404) falls back to the purposes of the active notices (REGISTRATION and REVISIT) in the reference language.
- *
- * <p>Feature 018 (project languages): the languages come from Consent-API's language master
- * ({@code GET /consent/v1/languages}, API 23: English and the 22 scheduled languages, English and Hindi
- * mandatory), so a project can choose a language before its notice text is published. Each language keeps {@code hasNotice}: whether a
- * central notice (REGISTRATION or REVISIT) is published in it. An older Consent-API without API 23 (404) falls back to
- * the languages the active notices are published in, with English and Hindi marked mandatory.
+ * Reads the purposes and languages a project can choose from Consent-API's masters. An older Consent-API without them
+ * (404) falls back to the purposes and languages of the active notices.
  */
 @Component
 public class ConsentMastersClient {
@@ -69,7 +61,7 @@ public class ConsentMastersClient {
 	private static final String PURPOSES_PATH = "/consent/v1/purposes";
 	private static final String LANGUAGE_MASTER_PATH = "/consent/v1/languages";
 
-	/** The languages every project must offer when Consent-API does not say which (feature 018 FR-004). */
+	/** Mandatory languages when Consent-API does not say which. */
 	public static final List<String> DEFAULT_MANDATORY_LANGUAGES = List.of("en", "hi");
 
 	private final RestTemplate restTemplate;
@@ -145,8 +137,8 @@ public class ConsentMastersClient {
 	}
 
 	/**
-	 * Every active language from Consent-API's language master (API 23), in its order, with {@code hasNotice} set from
-	 * the published central notice languages; null when it has none (an older Consent-API).
+	 * Every active language from Consent-API's language master, in its order; null when it has none (an older
+	 * Consent-API).
 	 */
 	private List<LanguageMaster> languageMaster(HttpEntity<Object> entity, Map<String, String> published) {
 		JsonElement data;

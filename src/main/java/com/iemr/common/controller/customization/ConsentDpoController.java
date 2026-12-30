@@ -39,10 +39,7 @@ import com.iemr.common.utils.response.OutputResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 
-/**
- * The DPO's consent audit tools for Admin-UI (feature 023): the audit-log integrity check and one patient's export,
- * forwarded to Consent-API A15–A16 for users with a DPO role.
- */
+/** Consent audit tools for users with a DPO role, forwarded to Consent-API. */
 @RequestMapping(value = "/customization/consent/dpo")
 @RestController
 public class ConsentDpoController {
@@ -60,7 +57,7 @@ public class ConsentDpoController {
 		this.jwtUtil = jwtUtil;
 	}
 
-	@Operation(summary = "A15: check that no consent audit-log entry was changed or removed")
+	@Operation(summary = "Check that no consent audit-log entry was changed or removed")
 	@RequestMapping(value = "/integrity", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String integrity(@RequestBody String request,
@@ -68,7 +65,7 @@ public class ConsentDpoController {
 		return run("integrity", httpRequest, userId -> service.integrity(request, userId, authorization));
 	}
 
-	@Operation(summary = "A16: one patient's consent history, proofs, audit entries and integrity check")
+	@Operation(summary = "One patient's consent history, proofs, audit entries and integrity check")
 	@RequestMapping(value = "/export", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String export(@RequestBody String request, @RequestHeader(value = "Authorization") String authorization,

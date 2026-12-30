@@ -40,7 +40,7 @@ import com.iemr.common.service.customization.LegacyConsentService;
 import com.iemr.common.utils.JwtUtil;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Consent-API feature 008: the A9–A10 endpoints and their OutputResponse envelope (contract common-api-legacy). */
+/** Legacy upload endpoints and their OutputResponse envelope. */
 class LegacyConsentControllerTest {
 
 	private static final String BASE = "/customization/consent/legacy";
