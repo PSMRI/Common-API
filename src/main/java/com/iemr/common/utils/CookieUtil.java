@@ -17,21 +17,13 @@ public class CookieUtil {
 	private Boolean isProduction;
 
 	/**
-	 * When false (default) cookies are always marked Secure, exactly as before.
-	 * When true (non-production only, e.g. a LAN/camp setup over plain HTTP), the
-	 * Secure flag follows the request scheme so both http and https calls work.
-	 */
-	@Value("${cookie.secure.auto-detect:false}")
-	private boolean cookieSecureAutoDetect;
-
-	/**
 	 * Decides whether a cookie set on this request must carry the Secure flag.
-	 * Production, or auto-detect off: always true (existing behaviour).
+	 * Independent of environment (prod, UAT, local): the flag follows the request
+	 * scheme, so the cookie is set over HTTPS (Secure) and over plain HTTP (not Secure,
+	 * since browsers drop Secure cookies received over HTTP).
+	 * X-Forwarded-Proto covers HTTPS terminated at a proxy/load balancer.
 	 */
 	public boolean isSecureCookie(HttpServletRequest request) {
-		if (Boolean.TRUE.equals(isProduction) || !cookieSecureAutoDetect) {
-			return true;
-		}
 		return request.isSecure()
 				|| "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
 	}
@@ -61,17 +53,18 @@ public class CookieUtil {
 	    // Set the path to "/" so the cookie is available across the entire application
 	    cookie.setPath("/");
 	 
-	    // Set the SameSite attribute for cross-site request handling (if needed)
-	    // SameSite=None is only allowed together with Secure, so plain-HTTP cookies use Lax
 	    boolean secure = isSecureCookie(request);
-	    String sameSite;
-	    if (Boolean.TRUE.equals(isProduction)) {
-	    	sameSite = "Strict";
-	    } else if (secure) {
-	    	sameSite = "None"; // Allow cross-site cookies (can be 'Strict', 'Lax', or 'None')
-	    } else {
-	    	sameSite = "Lax";
-	    }
+	    // SameSite=Lax for every environment (prod, UAT, local) and for both HTTP and HTTPS.
+	    // The previous per-environment rule is kept below, commented out, for reference.
+	    String sameSite = "Lax";
+	    // String sameSite;
+	    // if (Boolean.TRUE.equals(isProduction)) {
+	    // 	sameSite = "Strict";
+	    // } else if (secure) {
+	    // 	sameSite = "None"; // Allow cross-site cookies (can be 'Strict', 'Lax', or 'None')
+	    // } else {
+	    // 	sameSite = "Lax";
+	    // }
 	    cookie.setSecure(secure);
 	 
 	    // Build the Set-Cookie header manually (to add SameSite attribute support)
@@ -84,7 +77,7 @@ public class CookieUtil {
 	    // Add SameSite and Secure attributes manually if needed
 	    cookieHeader.append("; SameSite=").append(sameSite);
 	    if (cookie.getSecure()) {
-	        cookieHeader.append("; Secure");
+	        cookieHeader.append("; Secure");   // HTTPS only; browsers drop Secure cookies over HTTP
 	    }
 	 
 	    // Set the custom Set-Cookie header
