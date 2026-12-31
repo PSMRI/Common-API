@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -64,8 +64,7 @@ import com.iemr.common.utils.exception.IEMRException;
 import com.iemr.common.utils.mapper.InputMapper;
 
 /**
- * Per-project consent configuration: API 1 for the MMU consent dialog and A1–A5 for Admin. Stored configurations
- * are cleaned before they are returned ({@link ConsentConfigCleaner}, feature 005); saves are checked by
+ * Per-project consent configuration. Cleaned on read by {@link ConsentConfigCleaner}, checked on save by
  * {@link ConsentConfigValidator}.
  */
 @Service

@@ -1,5 +1,5 @@
 /*
-* AMRIT – Accessible Medical Records via Integrated Technology 
+* AMRIT – Accessible Medical Records via Integrated Technologies 
 * Integrated EHR (Electronic Health Records) Solution 
 *
 * Copyright (C) "Piramal Swasthya Management and Research Institute" 
@@ -79,5 +79,8 @@ public class SMSRequest {
 	private String appointmentDate;
 	private String appointmentTime;
 	@JsonProperty("sms_Advice")
-	private String smsAdvice;  
+	private String smsAdvice;
+	/** Consent SMS (Consent-API): the consent the SMS is about and the grievance email of its notice. */
+	private String consentID;
+	private String grievanceEmail;  
 }

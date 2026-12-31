@@ -1,5 +1,5 @@
 /*
-* AMRIT – Accessible Medical Records via Integrated Technology 
+* AMRIT – Accessible Medical Records via Integrated Technologies 
 * Integrated EHR (Electronic Health Records) Solution 
 *
 * Copyright (C) "Piramal Swasthya Management and Research Institute" 
@@ -61,5 +61,9 @@ public abstract interface SMSTemplateRepository extends CrudRepository<SMSTempla
 	Optional<SMSTemplate> findBySmsTemplateName(String smsTemplateName);
 
 	SMSTemplate findBySmsTemplateID(Integer smsTemplateID);
+
+	/** The project's live template of this name; the newest when there are several. */
+	Optional<SMSTemplate> findFirstBySmsTemplateNameAndProviderServiceMapIDAndDeletedFalseOrderBySmsTemplateIDDesc(
+			String smsTemplateName, Integer providerServiceMapID);
 
 }

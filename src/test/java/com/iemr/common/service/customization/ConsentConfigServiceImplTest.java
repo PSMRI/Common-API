@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -158,7 +158,7 @@ class ConsentConfigServiceImplTest {
 	}
 
 	@Nested
-	@DisplayName("fetchConsentConfig — API 1 (US1)")
+	@DisplayName("fetchConsentConfig")
 	class Load {
 
 		private ServicelineCustomization mapping;
@@ -262,11 +262,11 @@ class ConsentConfigServiceImplTest {
 	}
 
 	@Nested
-	@DisplayName("admin reads — A1 to A3 (US2)")
+	@DisplayName("admin reads")
 	class AdminReads {
 
 		@Test
-		@DisplayName("feature 005: masters list the five reviewed modes, central purposes, languages and configured projects")
+		@DisplayName("masters list the five reviewed modes, central purposes, languages and configured projects")
 		void masters() throws Exception {
 			when(configRepo.findByServiceProviderIdAndDeletedFalse(PROVIDER_ID)).thenReturn(List.of(saved(3, null)));
 
@@ -279,7 +279,14 @@ class ConsentConfigServiceImplTest {
 					"WITNESSED=Guardian / Representative", "SIGNATURE_PHOTO=Signed consent form (signature / thumb)",
 					"OTP=OTP to patient's phone");
 			assertThat(masters.getAsJsonArray("purposes")).hasSize(2);
-			assertThat(masters.getAsJsonArray("languages")).hasSize(2);
+			assertThat(masters.getAsJsonArray("languages")).hasSize(3);
+			JsonObject assamese = masters.getAsJsonArray("languages").get(2).getAsJsonObject();
+			assertThat(assamese.get("languageCode").getAsString()).isEqualTo("as");
+			assertThat(assamese.get("hasNotice").getAsBoolean()).isFalse();
+			assertThat(assamese.get("mandatory").getAsBoolean()).isFalse();
+			assertThat(assamese.has("nativeName")).isTrue();
+			assertThat(masters.getAsJsonArray("languages").get(1).getAsJsonObject().get("mandatory").getAsBoolean())
+					.isTrue();
 			assertThat(masters.getAsJsonArray("projects").get(0).getAsJsonObject().get("version").getAsInt())
 					.isEqualTo(3);
 		}
@@ -373,7 +380,7 @@ class ConsentConfigServiceImplTest {
 	}
 
 	@Nested
-	@DisplayName("saveConfig — A4 (US3)")
+	@DisplayName("saveConfig")
 	class Save {
 
 		private String request() {
@@ -444,7 +451,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("C20 – saveConfig on a configured project is rejected as STALE_VERSION")
+		@DisplayName("saveConfig on a configured project is rejected as STALE_VERSION")
 		void alreadyConfigured() {
 			when(configRepo.findByProjectIdAndDeletedFalse(PROJECT_ID)).thenReturn(Optional.of(saved(1, null)));
 
@@ -454,7 +461,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("C20 – a first save that loses the race on the unique project key is rejected as STALE_VERSION")
+		@DisplayName("a first save that loses the race on the unique project key is rejected as STALE_VERSION")
 		void lostRace() {
 			when(configRepo.findByProjectIdAndDeletedFalse(PROJECT_ID)).thenReturn(Optional.empty());
 			when(configRepo.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("UQ_ProjectConsentConfig_ProjectID"));
@@ -465,7 +472,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("C18 – replayed saveConfig creates one version and one history row")
+		@DisplayName("replayed saveConfig creates one version and one history row")
 		void replay() throws Exception {
 			when(idempotency.begin(USER_ID, "saveConfig", KEY)).thenReturn(Optional.of("{\"version\":1}"));
 
@@ -532,7 +539,7 @@ class ConsentConfigServiceImplTest {
 	}
 
 	@Nested
-	@DisplayName("updateConfig — A5 (US4)")
+	@DisplayName("updateConfig")
 	class Update {
 
 		private String request(Integer baseVersion) {
@@ -579,7 +586,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("C20 – updateConfig from a stale baseVersion is rejected; current version unchanged")
+		@DisplayName("updateConfig from a stale baseVersion is rejected; current version unchanged")
 		void stale() {
 			when(configRepo.updateIfVersion(anyInt(), anyInt(), anyString(), any(), anyString(), anyString(), any()))
 					.thenReturn(0);
@@ -591,7 +598,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("feature 005: an update with a VOICE_CLIP mode is refused, nothing is stored and the key is released")
+		@DisplayName("an update with a VOICE_CLIP mode is refused, nothing is stored and the key is released")
 		void voiceClipRefused() {
 			ProjectConsentConfigRequest request = validRequest();
 			request.setBaseVersion(3);
@@ -640,7 +647,7 @@ class ConsentConfigServiceImplTest {
 	}
 
 	@Nested
-	@DisplayName("feature 005: configurations saved before the reviewed mode list are cleaned on load (US3)")
+	@DisplayName("configurations saved before the reviewed mode list are cleaned on load")
 	class CleanOnLoad {
 
 		private static final String LEGACY_REGISTRATION = "{\"enabled\":true,\"mandatory\":true,\"modes\":[{\"mode\":\"VOICE_CLIP\",\"rank\":1,\"settings\":{\"voiceMinSeconds\":30}},{\"mode\":\"READ_ALOUD\",\"rank\":2},{\"mode\":\"SIGNATURE_PHOTO\",\"rank\":3,\"settings\":{\"photos\":\"BOTH\"}}],\"defaultMode\":\"VOICE_CLIP\",\"purposes\":[],\"languages\":[],\"guardian\":{\"enabled\":true,\"ageThreshold\":18}}";
@@ -666,7 +673,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("API 1 returns the cleaned registration and the READ_ALOUD fallback for revisit")
+		@DisplayName("the dialog fetch returns the cleaned registration and the READ_ALOUD fallback for revisit")
 		void fetchConsentConfig() throws Exception {
 			ServicelineCustomization mapping = new ServicelineCustomization();
 			mapping.setProjectId(PROJECT_ID);
@@ -694,7 +701,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("A3 returns cleaned registration and revisit with the stored version")
+		@DisplayName("the project detail returns cleaned registration and revisit with the stored version")
 		void fetchConfigByProject() throws Exception {
 			when(configRepo.findByProjectIdAndDeletedFalse(PROJECT_ID)).thenReturn(Optional.of(legacy()));
 
@@ -710,7 +717,7 @@ class ConsentConfigServiceImplTest {
 		}
 
 		@Test
-		@DisplayName("A2 returns cleaned items")
+		@DisplayName("the list returns cleaned items")
 		void fetchAllConfigs() throws Exception {
 			when(configRepo.findByServiceProviderIdAndDeletedFalse(PROVIDER_ID)).thenReturn(List.of(legacy()));
 

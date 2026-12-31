@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +39,7 @@ import com.iemr.common.data.customization.ProjectCustomization;
 import com.iemr.common.repo.customization.ProjectCustomizationRepo;
 import com.iemr.common.repository.users.UserRoleMappingRepository;
 
-/** Feature 006: project ownership (research R2). */
+/** Project ownership. */
 class ConsentProjectAccessTest {
 
 	private ProjectCustomizationRepo projects;
@@ -86,5 +87,23 @@ class ConsentProjectAccessTest {
 		when(roles.countActiveMappingsForProvider((long) USER_ID, (short) PROVIDER_ID)).thenReturn(0L, (Long) null);
 		assertThatThrownBy(() -> access.requireProviderMember(USER_ID, PROVIDER_ID)).hasMessage("project not found");
 		assertThatThrownBy(() -> access.requireProviderMember(USER_ID, PROVIDER_ID)).hasMessage("project not found");
+	}
+
+	@Test
+	void onlyTheNamedRolesPassTheRoleCheck() throws Exception {
+		when(roles.countActiveRoleMappingsForProvider((long) USER_ID, (short) PROVIDER_ID, List.of("dpo")))
+				.thenReturn(1L, 0L, null);
+
+		access.requireProviderRole(USER_ID, PROVIDER_ID, List.of("DPO"));
+		assertThatThrownBy(() -> access.requireProviderRole(USER_ID, PROVIDER_ID, List.of("DPO")))
+				.hasMessage(ConsentProjectAccess.NOT_FOUND);
+		assertThatThrownBy(() -> access.requireProviderRole(USER_ID, PROVIDER_ID, List.of("DPO")))
+				.hasMessage(ConsentProjectAccess.NOT_FOUND);
+		assertThatThrownBy(() -> access.requireProviderRole(null, PROVIDER_ID, List.of("DPO")))
+				.hasMessage(ConsentProjectAccess.NOT_FOUND);
+		assertThatThrownBy(() -> access.requireProviderRole(USER_ID, 40_000, List.of("DPO")))
+				.hasMessage(ConsentProjectAccess.NOT_FOUND);
+		assertThatThrownBy(() -> access.requireProviderRole(USER_ID, PROVIDER_ID, List.of()))
+				.hasMessage(ConsentProjectAccess.NOT_FOUND);
 	}
 }

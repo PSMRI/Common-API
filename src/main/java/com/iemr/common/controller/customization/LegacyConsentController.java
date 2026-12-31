@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -39,9 +39,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * The Admin legacy consent upload (A9–A10, Consent-API feature 008): check a file's rows, then import the valid ones
- * once. Responses use OutputResponse; per-row problems are inside the returned batch, refusals are statusCode 5000.
- * The batches live in Consent-API. Only the exception type is logged, never IDs, rows or names.
+ * Admin legacy consent upload: check a file's rows, then import the valid ones once.
+ * Only the exception type is logged, never IDs, rows or names.
  */
 @RequestMapping(value = "/customization/consent/legacy")
 @RestController
@@ -60,7 +59,7 @@ public class LegacyConsentController {
 		this.jwtUtil = jwtUtil;
 	}
 
-	@Operation(summary = "A9: check the rows of a legacy consent file (Beneficiary IDs looked up in Identity-API)")
+	@Operation(summary = "Check the rows of a legacy consent file (Beneficiary IDs looked up in Identity-API)")
 	@RequestMapping(value = "/validate", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String validate(@RequestBody String request,
@@ -70,7 +69,7 @@ public class LegacyConsentController {
 		return run(true, request, authorization, idempotencyKey, httpRequest);
 	}
 
-	@Operation(summary = "A10: import the valid rows of a checked legacy batch, once")
+	@Operation(summary = "Import the valid rows of a checked legacy batch, once")
 	@RequestMapping(value = "/import", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String importBatch(@RequestBody String request,

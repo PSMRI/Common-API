@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -23,6 +23,7 @@ package com.iemr.common.service.customization;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -40,16 +41,13 @@ import com.iemr.common.service.customization.ConsentMastersClient.CentralLists;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Checks a consent configuration before it is saved, fills in defaults and drops settings that do not
- * belong to the entry's mode. All problems are reported together in one message.
- *
- * <p>Feature 005 (reviewed mode list, 3 Nov 2026): VOICE_CLIP is refused as an allowed or default mode (FR-002);
- * only OTP and WITNESSED keep settings, so the retired photo and voice settings are dropped (FR-003, FR-004).
+ * Checks a consent configuration before it is saved, fills in defaults and drops settings that do not belong to the
+ * entry's mode. All problems are reported together. Mandatory languages are always added and listed first.
  */
 @Component
 public class ConsentConfigValidator {
 
-	/** Proposal §3.1 rule 7 and DPDP Rule 10: patients under 18 get the guardian step. */
+	/** DPDP Rule 10: patients under 18 get the guardian step. */
 	static final int GUARDIAN_AGE = 18;
 	static final int PROJECT_NAME_MAX = 100;
 
@@ -105,7 +103,7 @@ public class ConsentConfigValidator {
 			errors.add(prefix + ".defaultMode must be one of the allowed modes");
 		}
 		validatePurposes(prefix, config.getPurposes(), central, errors);
-		validateLanguages(prefix, config.getLanguages(), central, errors);
+		validateLanguages(prefix, config, central, errors);
 		validateGuardian(prefix, config.getGuardian(), enabled, errors);
 	}
 
@@ -186,7 +184,7 @@ public class ConsentConfigValidator {
 			if (centrallyMandatory && Boolean.FALSE.equals(purpose.getIsMandatory())) {
 				errors.add(prefix + ".purposes: " + code + " is mandatory in the central list and cannot be made optional");
 			}
-			// Proposal §3.1 rule 4: mandatory purposes are shown first, so they cannot be hidden.
+			// Mandatory purposes are shown first, so they cannot be hidden.
 			if ((centrallyMandatory || Boolean.TRUE.equals(purpose.getIsMandatory()))
 					&& Boolean.FALSE.equals(purpose.getShown())) {
 				errors.add(prefix + ".purposes: " + code + " is mandatory and cannot be hidden");
@@ -194,8 +192,8 @@ public class ConsentConfigValidator {
 		}
 	}
 
-	private void validateLanguages(String prefix, List<String> languages, CentralLists central,
-			List<String> errors) {
+	private void validateLanguages(String prefix, ContextConfig config, CentralLists central, List<String> errors) {
+		List<String> languages = config.getLanguages();
 		if (languages == null) {
 			errors.add(prefix + ".languages is required");
 			return;
@@ -213,6 +211,18 @@ public class ConsentConfigValidator {
 				errors.add(prefix + ".languages: " + code + " appears more than once");
 			}
 		}
+		config.setLanguages(withMandatoryFirst(languages, central));
+	}
+
+	/** The mandatory languages first (master order), then the others as given; codes are not repeated. */
+	private static List<String> withMandatoryFirst(List<String> languages, CentralLists central) {
+		List<String> mandatory = central.mandatoryLanguages();
+		if (mandatory.isEmpty()) {
+			mandatory = ConsentMastersClient.DEFAULT_MANDATORY_LANGUAGES;
+		}
+		Set<String> ordered = new LinkedHashSet<>(mandatory);
+		ordered.addAll(languages);
+		return new ArrayList<>(ordered);
 	}
 
 	private void validateGuardian(String prefix, GuardianRule guardian, boolean consentEnabled, List<String> errors) {

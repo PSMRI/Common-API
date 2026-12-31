@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -74,7 +74,7 @@ class ConsentConfigIdempotencyTest {
 	}
 
 	@Test
-	@DisplayName("C18 – same Idempotency-Key returns the original result, no second save")
+	@DisplayName("same Idempotency-Key returns the original result, no second save")
 	void repeatReturnsStoredResult() throws IEMRException {
 		when(redis.opsForValue()).thenReturn(ops);
 		when(ops.setIfAbsent(KEY, ConsentConfigIdempotency.IN_PROGRESS, TTL)).thenReturn(false);

@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -21,6 +21,7 @@
  */
 package com.iemr.common.service.customization;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -32,10 +33,8 @@ import com.iemr.common.data.customization.consent.ContextConfig;
 import com.iemr.common.data.customization.consent.ModeEntry;
 
 /**
- * Cleans a stored consent configuration before it is returned (feature 005, FR-005, research R5). Configurations
- * saved before the reviewed mode list may still allow VOICE_CLIP or carry the retired photo and voice settings;
- * they are removed in the response only. The stored row and its version are never changed here: the next save by
- * the administrator stores the cleaned form.
+ * Removes retired modes and settings from a stored configuration before it is returned; the stored row is not changed.
+ * An empty language list is returned as the mandatory languages.
  */
 @Component
 public class ConsentConfigCleaner {
@@ -47,7 +46,13 @@ public class ConsentConfigCleaner {
 	 * @return the same object, without retired modes or settings
 	 */
 	public ContextConfig clean(ContextConfig stored) {
-		if (stored == null || stored.getModes() == null) {
+		if (stored == null) {
+			return null;
+		}
+		if (stored.getLanguages() == null || stored.getLanguages().isEmpty()) {
+			stored.setLanguages(new ArrayList<>(ConsentMastersClient.DEFAULT_MANDATORY_LANGUAGES));
+		}
+		if (stored.getModes() == null) {
 			return stored;
 		}
 		List<ModeEntry> modes = stored.getModes();

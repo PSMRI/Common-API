@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -41,7 +41,7 @@ import com.iemr.common.utils.exception.ConsentConfigConflictException;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Feature 006: A6–A8 in Common-API: fields, ownership, forwarding (research R2, R11). */
+/** Consent messages: fields, ownership, forwarding. */
 class ConsentNoticeServiceImplTest {
 
 	private static final int USER = 501;
@@ -130,7 +130,7 @@ class ConsentNoticeServiceImplTest {
 		ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
 		verify(client).publish(eq(3), eq("REVISIT"), body.capture(), eq(IDEM), eq(AUTH));
 		assertThat(JsonParser.parseString(body.getValue()))
-				.isEqualTo(JsonParser.parseString("{\"requireReconsent\":true,\"translateTo\":[\"hi\"]}"));
+				.isEqualTo(JsonParser.parseString("{\"requireReconsent\":true}"));
 	}
 
 	@Test

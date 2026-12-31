@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -48,7 +48,7 @@ import com.iemr.common.utils.exception.ConsentConfigConflictException;
 import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Feature 006: Common-API's calls to Consent-API's admin notice endpoints (research R11). */
+/** Calls to Consent-API's admin notice endpoints. */
 class ConsentNoticeClientTest {
 
 	private static final String BASE = "http://consent.test";
@@ -62,7 +62,7 @@ class ConsentNoticeClientTest {
 	@BeforeEach
 	void setUp() {
 		restTemplate = mock(RestTemplate.class);
-		client = new ConsentNoticeClient(restTemplate, BASE + "/", KEY);
+		client = new ConsentNoticeClient(restTemplate, restTemplate, BASE + "/", KEY);
 	}
 
 	private void answer(String url, HttpMethod method, String body) {
@@ -93,6 +93,39 @@ class ConsentNoticeClientTest {
 		assertThat(entity.getValue().getHeaders().getFirst(ConsentNoticeClient.SERVICE_KEY_HEADER)).isEqualTo(KEY);
 		assertThat(entity.getValue().getHeaders().getFirst("Authorization")).isEqualTo(AUTH);
 		assertThat(entity.getValue().getHeaders().containsKey("Idempotency-Key")).isFalse();
+	}
+
+	@Test
+	void dpoCallsForwardToTheAuditTools() throws Exception {
+		answer(ConsentNoticeClient.AUDIT_INTEGRITY_PATH, HttpMethod.GET, "{\"data\":{\"intact\":true}}");
+		answer(ConsentNoticeClient.DPO_EXPORT_PATH, HttpMethod.GET, "{\"data\":{\"beneficiaryRegId\":1001}}");
+
+		assertThat(client.auditIntegrity(AUTH).toString()).isEqualTo("{\"intact\":true}");
+		assertThat(client.dpoExport(1001L, "AUDIT", AUTH).toString()).contains("1001");
+
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.DPO_EXPORT_PATH), eq(HttpMethod.GET),
+				any(HttpEntity.class), eq(String.class), eq(1001L), eq("AUDIT"));
+	}
+
+	@Test
+	void rightsCallsForwardToTheReviewQueue() throws Exception {
+		answer(ConsentNoticeClient.RIGHTS_LIST_PATH, HttpMethod.GET, "{\"data\":{\"total\":0}}");
+		answer(ConsentNoticeClient.RIGHTS_ONE_PATH, HttpMethod.GET, "{\"data\":{\"referenceNo\":\"RR1\"}}");
+		answer(ConsentNoticeClient.RIGHTS_ONE_PATH + "/decision", HttpMethod.POST, "{\"data\":{}}");
+		answer(ConsentNoticeClient.RIGHTS_ONE_PATH + "/completion", HttpMethod.POST, "{\"data\":{}}");
+
+		assertThat(client.rightsList(null, null, 0, 20, AUTH).toString()).isEqualTo("{\"total\":0}");
+		client.rightsList("OPEN", "ERASURE", 1, 10, AUTH);
+		assertThat(client.rightsDetail("RR26122312345", AUTH).toString()).contains("RR1");
+		client.rightsDecide("RR26122312345", "{\"decision\":\"DELETE\"}", IDEM, AUTH);
+		client.rightsComplete("RR26122312345", "{\"note\":\"done\"}", IDEM, AUTH);
+
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.RIGHTS_LIST_PATH), eq(HttpMethod.GET),
+				any(HttpEntity.class), eq(String.class), eq(""), eq(""), eq(0), eq(20));
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.RIGHTS_LIST_PATH), eq(HttpMethod.GET),
+				any(HttpEntity.class), eq(String.class), eq("OPEN"), eq("ERASURE"), eq(1), eq(10));
+		verify(restTemplate).exchange(eq(BASE + ConsentNoticeClient.RIGHTS_ONE_PATH + "/completion"),
+				eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class), eq("RR26122312345"));
 	}
 
 	@Test
@@ -218,15 +251,15 @@ class ConsentNoticeClientTest {
 
 	@Test
 	void withoutUrlOrKeyNothingIsCalled() {
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, " ", KEY).list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, " ", KEY).list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, null, KEY).list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, null, KEY).list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, BASE, " ").list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, BASE, " ").list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
-		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, BASE, null).list(3, AUTH))
+		assertThatThrownBy(() -> new ConsentNoticeClient(restTemplate, restTemplate, BASE, null).list(3, AUTH))
 				.isInstanceOf(ConsentServiceUnavailableException.class);
 		verifyNoInteractions(restTemplate);
-		assertThat(new ConsentNoticeClient(BASE, KEY, 1000)).isNotNull();
+		assertThat(new ConsentNoticeClient(BASE, KEY, 1000, 2000)).isNotNull();
 	}
 }

@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -44,10 +44,8 @@ import com.iemr.common.utils.exception.ConsentServiceUnavailableException;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Calls Consent-API's admin endpoints: the Admin "Consent message" tab (A6–A8, feature 006) and the legacy consent
- * upload (A9–A10, feature 008). Sends the
- * caller's Authorization (as {@link ConsentMastersClient}), the {@code Idempotency-Key} and the service key that
- * Consent-API requires on {@code /consent/v1/admin/**}. Neither the key nor any body is logged.
+ * Calls Consent-API's admin endpoints with the caller's Authorization and the shared service key.
+ * Neither the key nor any body is logged.
  */
 @Component
 public class ConsentNoticeClient {
@@ -64,9 +62,22 @@ public class ConsentNoticeClient {
 
 	static final String LEGACY_IMPORT_PATH = LEGACY_BATCHES_PATH + "/{batchId}/import";
 
+	static final String RIGHTS_PATH = "/consent/v1/admin/rights-requests";
+
+	static final String RIGHTS_LIST_PATH = RIGHTS_PATH + "?status={status}&type={type}&page={page}&size={size}";
+
+	static final String RIGHTS_ONE_PATH = RIGHTS_PATH + "/{referenceNo}";
+
+	static final String AUDIT_INTEGRITY_PATH = "/consent/v1/admin/audit-log/integrity";
+
+	static final String DPO_EXPORT_PATH = "/consent/v1/admin/principals/{benRegId}/export?reason={reason}";
+
 	private static final String STALE_VERSION = "STALE_VERSION";
 
 	private final RestTemplate restTemplate;
+
+	/** For the audit tools, which can take much longer than the other calls. */
+	private final RestTemplate auditRestTemplate;
 
 	private final String baseUrl;
 
@@ -75,12 +86,15 @@ public class ConsentNoticeClient {
 	@Autowired
 	public ConsentNoticeClient(@Value("${consent-api-url:}") String baseUrl,
 			@Value("${consent-api.service-key:}") String serviceKey,
-			@Value("${consent-api.timeout-ms:5000}") int timeoutMs) {
-		this(buildRestTemplate(timeoutMs), baseUrl, serviceKey);
+			@Value("${consent-api.timeout-ms:5000}") int timeoutMs,
+			@Value("${consent-api.audit-timeout-ms:55000}") int auditTimeoutMs) {
+		this(buildRestTemplate(timeoutMs), buildRestTemplate(auditTimeoutMs), baseUrl, serviceKey);
 	}
 
-	ConsentNoticeClient(RestTemplate restTemplate, String baseUrl, String serviceKey) {
+	ConsentNoticeClient(RestTemplate restTemplate, RestTemplate auditRestTemplate, String baseUrl,
+			String serviceKey) {
 		this.restTemplate = restTemplate;
+		this.auditRestTemplate = auditRestTemplate;
 		String trimmed = baseUrl == null ? "" : baseUrl.trim();
 		this.baseUrl = trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
 		this.serviceKey = serviceKey == null ? "" : serviceKey;
@@ -93,32 +107,73 @@ public class ConsentNoticeClient {
 		return new RestTemplate(factory);
 	}
 
-	/** A6: the project's message entries. */
+	/** The project's message entries. */
 	public JsonElement list(Integer projectId, String authorization) throws IEMRException {
 		return call(HttpMethod.GET, LIST_PATH, null, null, authorization, projectId);
 	}
 
-	/** A7: saves the English draft. */
+	/** Saves the English draft. */
 	public JsonElement saveDraft(Integer projectId, String context, String body, String idempotencyKey,
 			String authorization) throws IEMRException {
 		return call(HttpMethod.PUT, DRAFT_PATH, body, idempotencyKey, authorization, projectId, context);
 	}
 
-	/** A8: publishes the draft. */
+	/** Publishes the draft. */
 	public JsonElement publish(Integer projectId, String context, String body, String idempotencyKey,
 			String authorization) throws IEMRException {
 		return call(HttpMethod.POST, PUBLISH_PATH, body, idempotencyKey, authorization, projectId, context);
 	}
 
-	/** A9: checks the rows of a legacy file and stores the batch. */
+	/** Checks the rows of a legacy file and stores the batch. */
 	public JsonElement checkLegacy(String body, String idempotencyKey, String authorization) throws IEMRException {
 		return call(HttpMethod.POST, LEGACY_BATCHES_PATH, body, idempotencyKey, authorization);
 	}
 
-	/** A10: imports the valid rows of a checked batch; "Batch already imported" comes back as an IEMRException. */
+	/** Imports the valid rows of a checked batch; "Batch already imported" comes back as an IEMRException. */
 	public JsonElement importLegacy(String batchId, String idempotencyKey, String authorization)
 			throws IEMRException {
 		return call(HttpMethod.POST, LEGACY_IMPORT_PATH, "{}", idempotencyKey, authorization, batchId);
+	}
+
+	/** The review queue; blank status or type = all. */
+	public JsonElement rightsList(String status, String type, int page, int size, String authorization)
+			throws IEMRException {
+		return call(HttpMethod.GET, RIGHTS_LIST_PATH, null, null, authorization, status == null ? "" : status,
+				type == null ? "" : type, page, size);
+	}
+
+	/** One request in full. */
+	public JsonElement rightsDetail(String referenceNo, String authorization) throws IEMRException {
+		return call(HttpMethod.GET, RIGHTS_ONE_PATH, null, null, authorization, referenceNo);
+	}
+
+	/** The decision. */
+	public JsonElement rightsDecide(String referenceNo, String body, String idempotencyKey, String authorization)
+			throws IEMRException {
+		return call(HttpMethod.POST, RIGHTS_ONE_PATH + "/decision", body, idempotencyKey, authorization, referenceNo);
+	}
+
+	/** The audit-log integrity check. */
+	public JsonElement auditIntegrity(String authorization) throws IEMRException {
+		return call(auditRestTemplate, HttpMethod.GET, AUDIT_INTEGRITY_PATH, null, null, authorization);
+	}
+
+	/** One patient's records for the DPO; Consent-API checks and audits the reason. */
+	public JsonElement dpoExport(Long benRegId, String reason, String authorization) throws IEMRException {
+		return call(auditRestTemplate, HttpMethod.GET, DPO_EXPORT_PATH, null, null, authorization, benRegId,
+				reason);
+	}
+
+	/** The anonymisation or deletion was done. */
+	public JsonElement rightsComplete(String referenceNo, String body, String idempotencyKey, String authorization)
+			throws IEMRException {
+		return call(HttpMethod.POST, RIGHTS_ONE_PATH + "/completion", body, idempotencyKey, authorization,
+				referenceNo);
+	}
+
+	private JsonElement call(HttpMethod method, String path, String body, String idempotencyKey,
+			String authorization, Object... variables) throws IEMRException {
+		return call(restTemplate, method, path, body, idempotencyKey, authorization, variables);
 	}
 
 	/**
@@ -127,8 +182,8 @@ public class ConsentNoticeClient {
 	 * @throws IEMRException                      on any other refusal, with Consent-API's message
 	 * @throws ConsentServiceUnavailableException when Consent-API is not configured, unreachable or failing
 	 */
-	private JsonElement call(HttpMethod method, String path, String body, String idempotencyKey,
-			String authorization, Object... variables) throws IEMRException {
+	private JsonElement call(RestTemplate template, HttpMethod method, String path, String body,
+			String idempotencyKey, String authorization, Object... variables) throws IEMRException {
 		if (baseUrl.isEmpty() || serviceKey.isBlank()) {
 			throw new ConsentServiceUnavailableException();
 		}
@@ -139,7 +194,7 @@ public class ConsentNoticeClient {
 			headers.set("Idempotency-Key", idempotencyKey);
 		}
 		try {
-			ResponseEntity<String> response = restTemplate.exchange(baseUrl + path, method,
+			ResponseEntity<String> response = template.exchange(baseUrl + path, method,
 					new HttpEntity<>(body, headers), String.class, variables);
 			JsonObject answer = parse(response.getBody());
 			return answer == null ? null : answer.get("data");

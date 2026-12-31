@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -43,12 +43,12 @@ import com.iemr.common.data.customization.consent.ModeSettings;
 import com.iemr.common.data.customization.consent.OtpTarget;
 import com.iemr.common.data.customization.consent.ProjectConsentConfigRequest;
 
-/** Feature 005 (FR-005, research R5): stored configurations lose retired modes and settings on load. */
+/** Stored configurations lose retired modes and settings on load. */
 class ConsentConfigCleanerTest {
 
 	private static final Gson GSON = new Gson();
 
-	/** The "stored" example of data-model.md. */
+	/** A stored configuration with retired modes and settings. */
 	private static final String LEGACY = "{\"enabled\":true,\"mandatory\":true,\"modes\":["
 			+ "{\"mode\":\"VOICE_CLIP\",\"rank\":1,\"settings\":{\"voiceMinSeconds\":30}},"
 			+ "{\"mode\":\"READ_ALOUD\",\"rank\":2},"
@@ -73,6 +73,28 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
+	@DisplayName("a missing or empty language list is returned as English and Hindi")
+	void emptyLanguagesBecomeMandatory() {
+		ContextConfig missing = validContext();
+		missing.setLanguages(null);
+		missing.setModes(null);
+		ContextConfig empty = validContext();
+		empty.setLanguages(new ArrayList<>());
+
+		assertThat(cleaner.clean(missing).getLanguages()).containsExactly("en", "hi");
+		assertThat(cleaner.clean(empty).getLanguages()).containsExactly("en", "hi");
+	}
+
+	@Test
+	@DisplayName("a chosen language list is kept as stored")
+	void chosenLanguagesKept() {
+		ContextConfig config = validContext();
+		config.setLanguages(new ArrayList<>(List.of("ta", "en")));
+
+		assertThat(cleaner.clean(config).getLanguages()).containsExactly("ta", "en");
+	}
+
+	@Test
 	@DisplayName("a context without modes is returned unchanged")
 	void noModes() {
 		ContextConfig config = validContext();
@@ -85,7 +107,7 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
-	@DisplayName("the data-model example: VOICE_CLIP removed, ranks kept, photo setting dropped, default moved")
+	@DisplayName("VOICE_CLIP removed, ranks kept, photo setting dropped, default moved")
 	void dataModelExample() {
 		ContextConfig config = cleaner.clean(parse(LEGACY));
 
@@ -194,7 +216,7 @@ class ConsentConfigCleanerTest {
 	}
 
 	@Test
-	@DisplayName("FR-007: a cleaned configuration passes the save rules unchanged")
+	@DisplayName("a cleaned configuration passes the save rules unchanged")
 	void cleanedConfigurationSavesBack() {
 		ContextConfig cleaned = cleaner.clean(parse(LEGACY));
 		cleaned.setPurposes(validContext().getPurposes());

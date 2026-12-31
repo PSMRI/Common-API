@@ -1,5 +1,5 @@
 /*
-* AMRIT – Accessible Medical Records via Integrated Technology 
+* AMRIT – Accessible Medical Records via Integrated Technologies 
 * Integrated EHR (Electronic Health Records) Solution 
 *
 * Copyright (C) "Piramal Swasthya Management and Research Institute" 
@@ -21,6 +21,7 @@
 */
 package com.iemr.common.repository.users;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -110,4 +111,12 @@ public interface UserRoleMappingRepository extends CrudRepository<UserServiceRol
 			+ "and psm.serviceProviderID = :serviceProviderId")
 	Long countActiveMappingsForProvider(@Param("userId") Long userId,
 			@Param("serviceProviderId") Short serviceProviderId);
+
+	/** Active mappings of the user under the service provider in one of the given roles (names in lower case). */
+	@Query("select count(map) from UserServiceRoleMapping map join map.m_ProviderServiceMapping psm "
+			+ "join map.m_Role role where map.UserID = :userId and map.Deleted = false and psm.deleted = false "
+			+ "and role.Deleted = false and psm.serviceProviderID = :serviceProviderId "
+			+ "and lower(role.RoleName) in :roleNames")
+	Long countActiveRoleMappingsForProvider(@Param("userId") Long userId,
+			@Param("serviceProviderId") Short serviceProviderId, @Param("roleNames") Collection<String> roleNames);
 }

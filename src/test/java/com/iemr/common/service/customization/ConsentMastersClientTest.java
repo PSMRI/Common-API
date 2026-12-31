@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -55,6 +55,7 @@ class ConsentMastersClientTest {
 	private static final String LANGUAGES = BASE + "/consent/v1/notices/active/languages?context={context}";
 	private static final String NOTICE = BASE + "/consent/v1/notices/active?context={context}&lang={lang}";
 	private static final String PURPOSES = BASE + "/consent/v1/purposes";
+	private static final String LANGUAGE_MASTER = BASE + "/consent/v1/languages";
 
 	@Mock
 	private RestTemplate restTemplate;
@@ -109,6 +110,10 @@ class ConsentMastersClientTest {
 		assertThat(lists.hasPurpose("P-XYZ")).isFalse();
 		assertThat(lists.hasLanguage("as")).isTrue();
 		assertThat(lists.hasLanguage("fr")).isFalse();
+		// No language master (older Consent-API): English and Hindi are mandatory.
+		assertThat(lists.getLanguages()).extracting("mandatory").containsExactly(true, true, false);
+		assertThat(lists.getLanguages()).extracting("nativeName").containsOnlyNulls();
+		assertThat(lists.mandatoryLanguages()).containsExactly("en", "hi");
 	}
 
 	@Test
@@ -217,7 +222,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: the purpose master replaces the notices' purposes, so P-TELE can be chosen")
+	@DisplayName("the purpose master replaces the notices' purposes, so P-TELE can be chosen")
 	void purposeMasterIsUsed() {
 		noticesWithRegistrationOnly();
 		master("{\"data\":[{\"purposeCode\":\"P-REG\",\"name\":\"Registration\",\"isMandatory\":true},"
@@ -236,7 +241,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: an older Consent-API without the purpose master (404) keeps the notices' purposes")
+	@DisplayName("an older Consent-API without the purpose master (404) keeps the notices' purposes")
 	void noPurposeMasterFallsBackToNotices() {
 		noticesWithRegistrationOnly();
 		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
@@ -246,7 +251,7 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: a purpose master answer that is not a list keeps the notices' purposes")
+	@DisplayName("a purpose master answer that is not a list keeps the notices' purposes")
 	void purposeMasterOfTheWrongShapeIsIgnored() {
 		noticesWithRegistrationOnly();
 		master("{\"data\":{}}");
@@ -255,10 +260,69 @@ class ConsentMastersClientTest {
 	}
 
 	@Test
-	@DisplayName("013: a failing purpose master means the service is unavailable")
+	@DisplayName("a failing purpose master means the service is unavailable")
 	void failingPurposeMasterIsUnavailable() {
 		noticesWithRegistrationOnly();
 		when(restTemplate.exchange(eq(PURPOSES), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+				.thenThrow(new ResourceAccessException("refused"));
+
+		assertThatThrownBy(() -> client().load("Bearer t")).isInstanceOf(ConsentServiceUnavailableException.class);
+	}
+
+	private void languageMaster(String body) {
+		when(restTemplate.exchange(eq(LANGUAGE_MASTER), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+				.thenReturn(ResponseEntity.ok(body));
+	}
+
+	@Test
+	@DisplayName("the language master lists every language; hasNotice says where a notice is published")
+	void languageMasterIsUsed() {
+		noticesWithRegistrationOnly();
+		languageMaster("{\"data\":[{\"languageCode\":\"en\",\"languageName\":\"English\",\"nativeName\":\"English\","
+				+ "\"mandatory\":true,\"displayRank\":1},{\"languageCode\":\"hi\",\"languageName\":\"Hindi\","
+				+ "\"nativeName\":\"\u0939\u093f\u0928\u094d\u0926\u0940\",\"mandatory\":true},"
+				+ "{\"languageCode\":\"ta\",\"languageName\":\"Tamil\",\"mandatory\":false},"
+				+ "{\"languageCode\":\"ur\",\"mandatory\":null},{\"languageName\":\"No code\"}]}");
+
+		CentralLists lists = client().load("Bearer t");
+
+		assertThat(lists.getLanguages()).extracting("languageCode").containsExactly("en", "hi", "ta", "ur");
+		assertThat(lists.getLanguages()).extracting("hasNotice").containsExactly(true, false, false, false);
+		assertThat(lists.getLanguages()).extracting("mandatory").containsExactly(true, true, false, false);
+		assertThat(lists.getLanguages()).extracting("nativeName").containsExactly("English",
+				"\u0939\u093f\u0928\u094d\u0926\u0940", null, null);
+		assertThat(lists.hasLanguage("ta")).isTrue();
+		assertThat(lists.mandatoryLanguages()).containsExactly("en", "hi");
+	}
+
+	@Test
+	@DisplayName("an older Consent-API without the language master (404) keeps the published languages")
+	void noLanguageMasterFallsBackToPublished() {
+		noticesWithRegistrationOnly();
+		when(restTemplate.exchange(eq(LANGUAGE_MASTER), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+				.thenThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "", null, null, null));
+
+		CentralLists lists = client().load("Bearer t");
+
+		assertThat(lists.getLanguages()).extracting("languageCode").containsExactly("en");
+		assertThat(lists.getLanguages()).extracting("hasNotice").containsExactly(true);
+		assertThat(lists.getLanguages()).extracting("mandatory").containsExactly(true);
+	}
+
+	@Test
+	@DisplayName("a language master answer that is not a list keeps the published languages")
+	void languageMasterOfTheWrongShapeIsIgnored() {
+		noticesWithRegistrationOnly();
+		languageMaster("{\"data\":{}}");
+
+		assertThat(client().load("Bearer t").getLanguages()).extracting("languageCode").containsExactly("en");
+	}
+
+	@Test
+	@DisplayName("a failing language master means the service is unavailable")
+	void failingLanguageMasterIsUnavailable() {
+		noticesWithRegistrationOnly();
+		when(restTemplate.exchange(eq(LANGUAGE_MASTER), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
 				.thenThrow(new ResourceAccessException("refused"));
 
 		assertThatThrownBy(() -> client().load("Bearer t")).isInstanceOf(ConsentServiceUnavailableException.class);

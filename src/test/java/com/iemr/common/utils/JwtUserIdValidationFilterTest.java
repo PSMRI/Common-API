@@ -1,3 +1,24 @@
+/*
+ * AMRIT – Accessible Medical Records via Integrated Technologies
+ * Integrated EHR (Electronic Health Records) Solution
+ *
+ * Copyright (C) "Piramal Swasthya Management and Research Institute"
+ *
+ * This file is part of AMRIT.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see https://www.gnu.org/licenses/.
+ */
 package com.iemr.common.utils;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -228,6 +249,54 @@ class JwtUserIdValidationFilterTest {
 
 			verify(filterChain).doFilter(request, response);
 			verify(response, never()).addCookie(any(Cookie.class));
+		}
+	}
+
+	@Nested
+	@DisplayName("Consent-API service key (beneficiary consent portal OTP)")
+	class ConsentServiceKey {
+
+		private static final String KEY = "shared-consent-key-0123456789";
+
+		@ParameterizedTest(name = "{0}")
+		@ValueSource(strings = { "/beneficiaryConsent/sendConsent", "/beneficiaryConsent/validateConsent" })
+		@DisplayName("the consent OTP paths are served with the right key and no token")
+		void rightKeyOnTheOtpPaths(String path) throws Exception {
+			filter = new JwtUserIdValidationFilter(jwtAuthenticationUtil, ALLOWED_ORIGINS, KEY);
+			requestFor(path);
+			when(request.getHeader("X-Consent-Service-Key")).thenReturn(KEY);
+
+			filter.doFilter(request, response, filterChain);
+
+			verify(filterChain).doFilter(request, response);
+			verify(jwtAuthenticationUtil, never()).validateUserIdAndJwtToken(anyString());
+		}
+
+		@Test
+		@DisplayName("a wrong or missing key, another path or no configured key still needs a login")
+		void otherwiseALoginIsNeeded() throws Exception {
+			filter = new JwtUserIdValidationFilter(jwtAuthenticationUtil, ALLOWED_ORIGINS, KEY);
+			requestFor("/beneficiaryConsent/sendConsent");
+			when(request.getHeader("X-Consent-Service-Key")).thenReturn("wrong", (String) null);
+			filter.doFilter(request, response, filterChain);
+			filter.doFilter(request, response, filterChain);
+
+			when(request.getHeader("X-Consent-Service-Key")).thenReturn(KEY);
+			requestFor("/beneficiaryConsent/resendConsent");
+			filter.doFilter(request, response, filterChain);
+			requestFor("/user/getUser");
+			filter.doFilter(request, response, filterChain);
+
+			when(request.getRequestURI()).thenReturn("/elsewhere/beneficiaryConsent/sendConsent");
+			filter.doFilter(request, response, filterChain);
+
+			for (String unset : new String[] { "", "  ", null }) {
+				requestFor("/beneficiaryConsent/sendConsent");
+				new JwtUserIdValidationFilter(jwtAuthenticationUtil, ALLOWED_ORIGINS, unset)
+						.doFilter(request, response, filterChain);
+			}
+
+			verify(filterChain, never()).doFilter(request, response);
 		}
 	}
 

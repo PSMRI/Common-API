@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -25,11 +25,7 @@ import com.google.gson.annotations.Expose;
 
 import lombok.Data;
 
-/**
- * Per-mode options; only the key for the entry's mode is kept. Only OTP and WITNESSED have settings (feature 005):
- * the old {@code voiceMinSeconds} and {@code photos} keys are no longer fields, so Gson ignores them when they still
- * arrive in a request or a stored configuration.
- */
+/** Per-mode options; only OTP and WITNESSED have settings. Retired keys in old configurations are ignored by Gson. */
 @Data
 public class ModeSettings {
 

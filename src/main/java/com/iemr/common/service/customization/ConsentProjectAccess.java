@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -21,6 +21,9 @@
  */
 package com.iemr.common.service.customization;
 
+import java.util.Collection;
+import java.util.Locale;
+
 import org.springframework.stereotype.Component;
 
 import com.iemr.common.data.customization.ProjectCustomization;
@@ -29,10 +32,8 @@ import com.iemr.common.repository.users.UserRoleMappingRepository;
 import com.iemr.common.utils.exception.IEMRException;
 
 /**
- * Who may manage a project's consent settings: the caller must belong to the project's service provider
- * (feature 006, research R2). Shared by the
- * consent configuration (A1–A5) and consent message (A6–A8) services. Unknown, deleted and other providers'
- * projects all answer "project not found".
+ * Who may manage a project's consent settings: the caller must belong to the project's service provider.
+ * Unknown, deleted and other providers' projects all answer "project not found".
  */
 @Component
 public class ConsentProjectAccess {
@@ -56,6 +57,19 @@ public class ConsentProjectAccess {
 		}
 		Long mappings = userRoleMappingRepository.countActiveMappingsForProvider(userId.longValue(),
 				serviceProviderId.shortValue());
+		if (mappings == null || mappings == 0) {
+			throw new IEMRException(NOT_FOUND);
+		}
+	}
+
+	/** The caller must have an active mapping under the service provider in one of the given roles (case ignored). */
+	public void requireProviderRole(Integer userId, Integer serviceProviderId, Collection<String> roleNames)
+			throws IEMRException {
+		if (userId == null || outOfRange(serviceProviderId) || roleNames.isEmpty()) {
+			throw new IEMRException(NOT_FOUND);
+		}
+		Long mappings = userRoleMappingRepository.countActiveRoleMappingsForProvider(userId.longValue(),
+				serviceProviderId.shortValue(), roleNames.stream().map(name -> name.toLowerCase(Locale.ROOT)).toList());
 		if (mappings == null || mappings == 0) {
 			throw new IEMRException(NOT_FOUND);
 		}

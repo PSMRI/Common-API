@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -41,9 +41,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * The Admin "Consent message" tab (A6–A8, feature 006): list, save the English draft, publish. Responses use
- * OutputResponse; a draft or publish that someone else changed first is HTTP 409 with data.reason = STALE_VERSION,
- * as in A4/A5. The notices themselves live in Consent-API.
+ * The Admin "Consent message" tab: list, save the English draft, publish. Forwarded to Consent-API.
+ * A stale draft or publish returns HTTP 409 with data.reason = STALE_VERSION.
  */
 @RequestMapping(value = "/customization/consent/notices")
 @RestController
@@ -62,7 +61,7 @@ public class ConsentNoticeController {
 		this.jwtUtil = jwtUtil;
 	}
 
-	@Operation(summary = "A6: a project's consent messages, one entry per context and language")
+	@Operation(summary = "A project's consent messages, one entry per context and language")
 	@RequestMapping(value = "/fetchByProject", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public String fetchByProject(@RequestBody String request,
@@ -77,7 +76,7 @@ public class ConsentNoticeController {
 		return response.toString();
 	}
 
-	@Operation(summary = "A7: save the English consent message draft")
+	@Operation(summary = "Save the English consent message draft")
 	@RequestMapping(value = "/saveDraft", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public ResponseEntity<String> saveDraft(@RequestBody String request,
@@ -87,7 +86,7 @@ public class ConsentNoticeController {
 		return write(false, request, authorization, idempotencyKey, httpRequest);
 	}
 
-	@Operation(summary = "A8: publish the consent message (any user of the project's service provider)")
+	@Operation(summary = "Publish the consent message (any user of the project's service provider)")
 	@RequestMapping(value = "/publish", method = RequestMethod.POST, consumes = JSON, produces = JSON,
 			headers = "Authorization")
 	public ResponseEntity<String> publish(@RequestBody String request,

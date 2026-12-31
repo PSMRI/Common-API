@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -42,8 +42,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Per-project consent configuration (API 1 for the MMU consent dialog, A1–A5 for Admin-UI). Responses use
- * OutputResponse; a stale save is the one exception and returns HTTP 409 with data.reason = STALE_VERSION.
+ * Per-project consent configuration for the MMU consent dialog and Admin-UI.
+ * A stale save returns HTTP 409 with data.reason = STALE_VERSION.
  */
 @RequestMapping(value = "/customization/consent")
 @RestController

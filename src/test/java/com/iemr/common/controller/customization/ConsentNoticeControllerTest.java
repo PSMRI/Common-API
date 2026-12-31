@@ -1,5 +1,5 @@
 /*
- * AMRIT – Accessible Medical Records via Integrated Technology
+ * AMRIT – Accessible Medical Records via Integrated Technologies
  * Integrated EHR (Electronic Health Records) Solution
  *
  * Copyright (C) "Piramal Swasthya Management and Research Institute"
@@ -41,7 +41,7 @@ import com.iemr.common.utils.JwtUtil;
 import com.iemr.common.utils.exception.ConsentConfigConflictException;
 import com.iemr.common.utils.exception.IEMRException;
 
-/** Feature 006: the A6–A8 endpoints and their OutputResponse envelope (contract common-api-consent-notices). */
+/** Consent message endpoints and their OutputResponse envelope. */
 class ConsentNoticeControllerTest {
 
 	private static final String BASE = "/customization/consent/notices";
